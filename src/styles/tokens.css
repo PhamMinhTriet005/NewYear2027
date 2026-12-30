@@ -1,0 +1,48 @@
+:root {
+  /* Nocturnal Observatory & Sky Surfaces */
+  --ink-obsidian: #070b14;
+  --ink-nocturne: #0e172a;
+  --ink-lacquer: #0b111e;
+  --ink-midnight: #16223a;
+  --ink-panel: rgba(14, 23, 42, 0.78);
+
+  /* Archival Exhibition Paper Surfaces */
+  --paper-parchment: #f2ece1;
+  --paper-warm: #e8dfce;
+  --paper-card: #faf6ee;
+  --ink-editorial: #16181d;
+  --ink-muted: #52555f;
+
+  /* Text on Dark Surfaces */
+  --text-light: #f2ece1;
+  --text-light-soft: #c5cedb;
+  --text-light-muted: #8b98ad;
+
+  /* Hairlines & Registration Rules */
+  --rule-brass: rgba(200, 164, 93, 0.28);
+  --rule-brass-strong: rgba(200, 164, 93, 0.56);
+  --rule-ink: rgba(22, 24, 29, 0.16);
+  --rule-ink-strong: rgba(22, 24, 29, 0.36);
+
+  /* Horological & Pyrotechnic Accents */
+  --brass: #c8a45d;
+  --brass-bright: #e4c47d;
+  --flare: #fff5dc;
+  --vermilion: #b83b2a;
+  --vermilion-bright: #d44937;
+  --star-azure: #8eb4d9;
+
+  /* Typography */
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-body: 'Newsreader', Georgia, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Spacing & Sizing */
+  --container-max: 1240px;
+  --masthead-h: 64px;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+
+  /* Transitions */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
