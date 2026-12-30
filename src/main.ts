@@ -4,56 +4,65 @@ import './styles/layout.css';
 import './styles/components.css';
 import './styles/motion.css';
 
-import { EPHEMERIS_MILESTONES } from './core/calendar.ts';
-import { NEW_YEAR_2027_UTC_MS } from './core/calendar.ts';
-import { computeMidnightWaveState } from './core/meridians.ts';
-import { renderBronzeBellSvg } from './scenes/bronze-bell.ts';
-import { renderConstellationsSvg } from './scenes/constellations.ts';
-import { renderEphemerisDiagramSvg, renderEscapementDialSvg } from './scenes/escapement-dial.ts';
-import { renderMeridianMapSvg } from './scenes/meridian-map.ts';
-import { renderDispatchEmblemSvg, renderWaxSealSvg } from './scenes/wax-seal.ts';
+import { ObservatoryAudioEngine } from './engine/audio.ts';
+import { initObservatoryMotion } from './engine/motion.ts';
+import { initBellInstrumentFeature } from './features/bell-instrument.ts';
+import { initCountdownFeature } from './features/countdown.ts';
+import { initDispatchStudioFeature } from './features/dispatch-studio.ts';
+import { initFireworksTheaterFeature } from './features/fireworks-theater.ts';
+import { initMeridianWaveFeature } from './features/meridian-wave.ts';
+import { initObservatoryCabinetFeature } from './features/observatory-cabinet.ts';
 
 export const PROJECT_TITLE = 'THE MERIDIAN OF 2027';
 
-function mountStaticScenes(): void {
-  const escapementMount = document.getElementById('escapement-mount');
-  if (escapementMount) {
-    escapementMount.innerHTML = renderEscapementDialSvg();
-  }
+function bootstrapObservatory(): void {
+  const audio = new ObservatoryAudioEngine();
+  const audioToggleBtn = document.getElementById('audio-toggle');
 
-  const ephemerisMount = document.getElementById('ephemeris-svg-mount');
-  if (ephemerisMount && EPHEMERIS_MILESTONES[0]) {
-    ephemerisMount.innerHTML = renderEphemerisDiagramSvg(EPHEMERIS_MILESTONES[0]);
-  }
+  const syncAudioButton = (): void => {
+    if (!audioToggleBtn) {
+      return;
+    }
+    const on = audio.isEnabled();
+    audioToggleBtn.textContent = on ? 'Sound · On' : 'Sound · Off';
+    audioToggleBtn.setAttribute('aria-pressed', String(on));
+  };
 
-  const mapMount = document.getElementById('meridian-map-mount');
-  if (mapMount) {
-    const wave = computeMidnightWaveState(NEW_YEAR_2027_UTC_MS);
-    mapMount.innerHTML = renderMeridianMapSvg(wave.entries, wave.midnightLongitudeDeg, 'utc+0000');
-  }
+  const ensureAudioEnabled = async (): Promise<void> => {
+    if (!audio.isEnabled()) {
+      await audio.enable();
+      syncAudioButton();
+    }
+  };
 
-  const constMount = document.getElementById('constellations-mount');
-  if (constMount) {
-    constMount.innerHTML = renderConstellationsSvg();
-  }
+  audioToggleBtn?.addEventListener('click', async () => {
+    const enabled = await audio.toggle();
+    syncAudioButton();
+    if (enabled) {
+      audio.playCarillonNote(5, 0.5);
+    }
+  });
 
-  const bellMount = document.getElementById('bronze-bell-mount');
-  if (bellMount) {
-    bellMount.innerHTML = renderBronzeBellSvg();
-  }
+  // Mount interactive features BEFORE motion triggers so SVG/DOM heights are accurate
+  initObservatoryCabinetFeature();
+  const motion = initObservatoryMotion();
 
-  const emblemMount = document.getElementById('dispatch-emblem-mount');
-  if (emblemMount) {
-    emblemMount.innerHTML = renderDispatchEmblemSvg('sirius');
-  }
+  initCountdownFeature({
+    audio,
+    onScrollToHero: () => motion.scrollTo('#act-overture'),
+  });
+  initMeridianWaveFeature(audio);
+  initFireworksTheaterFeature(audio);
+  initBellInstrumentFeature({ audio, ensureAudioEnabled });
+  initDispatchStudioFeature(audio);
 
-  const sealMount = document.getElementById('wax-seal-mount');
-  if (sealMount) {
-    sealMount.innerHTML = renderWaxSealSvg('mmxxvii');
-  }
+  document.documentElement.dataset.appReady = 'true';
 }
 
 if (typeof document !== 'undefined') {
-  mountStaticScenes();
-  document.documentElement.dataset.appReady = 'true';
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootstrapObservatory, { once: true });
+  } else {
+    bootstrapObservatory();
+  }
 }
