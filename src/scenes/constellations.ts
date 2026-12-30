@@ -6,25 +6,25 @@
 export function renderConstellationsSvg(): string {
   const stars = [
     // Sirius & Canis Major
-    { name: 'SIRIUS (-1.46)', x: 280, y: 274, r: 4.8, color: '#fff5dc', labelDy: -12 },
-    { name: 'Mirzam', x: 238, y: 286, r: 2.3, color: '#8eb4d9', labelDy: 15 },
-    { name: 'Wezen', x: 302, y: 318, r: 2.2, color: '#e4c47d', labelDy: 15 },
-    { name: 'Adhara', x: 282, y: 332, r: 2.4, color: '#8eb4d9', labelDy: 15 },
-    { name: 'Aludra', x: 326, y: 334, r: 1.9, color: '#8eb4d9', labelDy: 15 },
+    { name: 'SIRIUS (-1.46)', x: 280, y: 274, r: 4.8, color: '#fff5dc', labelDx: 0, labelDy: -14 },
+    { name: 'Mirzam', x: 238, y: 286, r: 2.3, color: '#8eb4d9', labelDx: -6, labelDy: 16 },
+    { name: 'Wezen', x: 302, y: 318, r: 2.2, color: '#e4c47d', labelDx: 26, labelDy: 3 },
+    { name: 'Adhara', x: 282, y: 332, r: 2.4, color: '#8eb4d9', labelDx: -6, labelDy: 15 },
+    { name: 'Aludra', x: 326, y: 334, r: 1.9, color: '#8eb4d9', labelDx: 10, labelDy: 15 },
     // Orion
-    { name: 'Betelgeuse', x: 204, y: 126, r: 3.6, color: '#e08b63', labelDy: -10 },
-    { name: 'Bellatrix', x: 152, y: 136, r: 2.4, color: '#8eb4d9', labelDy: -10 },
-    { name: 'Alnitak', x: 194, y: 184, r: 2.3, color: '#fff5dc', labelDy: 15 },
-    { name: 'Alnilam', x: 180, y: 180, r: 2.4, color: '#fff5dc', labelDy: -10 },
-    { name: 'Mintaka', x: 166, y: 175, r: 2.1, color: '#fff5dc', labelDy: 15 },
-    { name: 'Rigel', x: 144, y: 232, r: 3.5, color: '#9cc7f2', labelDy: 16 },
-    { name: 'Saiph', x: 204, y: 238, r: 2.2, color: '#8eb4d9', labelDy: 16 },
+    { name: 'Betelgeuse', x: 204, y: 126, r: 3.6, color: '#e08b63', labelDx: 8, labelDy: -10 },
+    { name: 'Bellatrix', x: 152, y: 136, r: 2.4, color: '#8eb4d9', labelDx: -10, labelDy: -10 },
+    { name: 'Alnitak', x: 194, y: 184, r: 2.3, color: '#fff5dc', labelDx: 18, labelDy: 14 },
+    { name: 'Alnilam', x: 180, y: 180, r: 2.4, color: '#fff5dc', labelDx: 4, labelDy: -11 },
+    { name: 'Mintaka', x: 166, y: 175, r: 2.1, color: '#fff5dc', labelDx: -22, labelDy: 14 },
+    { name: 'Rigel', x: 144, y: 232, r: 3.5, color: '#9cc7f2', labelDx: -4, labelDy: 16 },
+    { name: 'Saiph', x: 204, y: 238, r: 2.2, color: '#8eb4d9', labelDx: 14, labelDy: 16 },
     // Winter Hexagon Companions
-    { name: 'Procyon', x: 368, y: 164, r: 3.2, color: '#fff5dc', labelDy: -10 },
-    { name: 'Pollux', x: 378, y: 84, r: 2.8, color: '#e4c47d', labelDy: -10 },
-    { name: 'Castor', x: 356, y: 66, r: 2.4, color: '#fff5dc', labelDy: -10 },
-    { name: 'Capella', x: 198, y: 46, r: 3.3, color: '#f4dca2', labelDy: -10 },
-    { name: 'Aldebaran', x: 84, y: 128, r: 3.1, color: '#df8c5c', labelDy: -10 },
+    { name: 'Procyon', x: 368, y: 164, r: 3.2, color: '#fff5dc', labelDx: 0, labelDy: -11 },
+    { name: 'Pollux', x: 378, y: 84, r: 2.8, color: '#e4c47d', labelDx: 16, labelDy: 14 },
+    { name: 'Castor', x: 356, y: 66, r: 2.4, color: '#fff5dc', labelDx: -4, labelDy: -10 },
+    { name: 'Capella', x: 198, y: 46, r: 3.3, color: '#f4dca2', labelDx: 0, labelDy: -10 },
+    { name: 'Aldebaran', x: 84, y: 128, r: 3.1, color: '#df8c5c', labelDx: 0, labelDy: -11 },
   ];
 
   const starMarkup = stars
@@ -33,7 +33,7 @@ export function renderConstellationsSvg(): string {
       <g>
         ${s.r >= 4 ? `<circle cx="${s.x}" cy="${s.y}" r="11" fill="none" stroke="rgba(255,245,220,0.42)" stroke-width="0.9" /><line x1="${s.x - 16}" y1="${s.y}" x2="${s.x + 16}" y2="${s.y}" stroke="rgba(255,245,220,0.55)" stroke-width="0.8" /><line x1="${s.x}" y1="${s.y - 16}" x2="${s.x}" y2="${s.y + 16}" stroke="rgba(255,245,220,0.55)" stroke-width="0.8" />` : ''}
         <circle cx="${s.x}" cy="${s.y}" r="${s.r}" fill="${s.color}" />
-        <text x="${s.x}" y="${s.y + s.labelDy}" text-anchor="middle" fill="${s.r >= 4 ? '#fff5dc' : 'rgba(242,236,225,0.74)'}" font-family="IBM Plex Mono, monospace" font-size="${s.r >= 4 ? '9.5' : '8'}" letter-spacing="0.8">${s.name}</text>
+        <text x="${s.x + s.labelDx}" y="${s.y + s.labelDy}" text-anchor="middle" fill="${s.r >= 4 ? '#fff5dc' : 'rgba(242,236,225,0.74)'}" font-family="IBM Plex Mono, monospace" font-size="${s.r >= 4 ? '9.5' : '8'}" letter-spacing="0.8">${s.name}</text>
       </g>`,
     )
     .join('');

@@ -104,23 +104,24 @@ export function initBellInstrumentFeature({
     }
   };
 
-  const strikeBell = async (fromUserGesture: boolean): Promise<void> => {
-    if (fromUserGesture) {
-      await ensureAudioEnabled();
-    }
+  const strikeBell = (fromUserGesture: boolean): void => {
     tollCount = (tollCount % 12) + 1;
     if (tollCountEl) {
       tollCountEl.textContent = `${padTwo(tollCount)} / 12`;
     }
     animateBellStrike();
-    audio.strikeBronzeBell(146.83);
+    if (fromUserGesture) {
+      void ensureAudioEnabled().then(() => audio.strikeBronzeBell(146.83));
+    } else {
+      audio.strikeBronzeBell(146.83);
+    }
   };
 
   strikeBtn?.addEventListener('click', () => {
-    void strikeBell(true);
+    strikeBell(true);
   });
   strikeCta?.addEventListener('click', () => {
-    void strikeBell(true);
+    strikeBell(true);
   });
 
   // Render 12-stroke x 5-voice rhythmic matrix
@@ -189,8 +190,8 @@ export function initBellInstrumentFeature({
     syncGridVisuals();
   };
 
-  const startSequencer = async (): Promise<void> => {
-    await ensureAudioEnabled();
+  const startSequencer = (): void => {
+    void ensureAudioEnabled();
     playing = true;
     currentStep = -1;
     if (playBtn) {
@@ -203,7 +204,7 @@ export function initBellInstrumentFeature({
       VOICES.forEach((voice, rowIdx) => {
         if (pattern[rowIdx]?.[currentStep]) {
           if (rowIdx === 0) {
-            void strikeBell(false);
+            strikeBell(false);
           } else {
             voice.trigger(audio, currentStep);
           }
@@ -220,7 +221,7 @@ export function initBellInstrumentFeature({
     if (playing) {
       stopSequencer();
     } else {
-      void startSequencer();
+      startSequencer();
     }
   });
 
@@ -251,11 +252,9 @@ export function initBellInstrumentFeature({
 
   // Render 8-key harmonic chime row (A S D F G H J K)
   const keyButtons = new Map<string, HTMLButtonElement>();
-  const playKeyIndex = async (idx: number): Promise<void> => {
+  const playKeyIndex = (idx: number): void => {
     const note = CARILLON_SCALE[idx];
     if (!note) return;
-    await ensureAudioEnabled();
-    audio.playCarillonNote(idx, idx / (CARILLON_SCALE.length - 1));
     if (activeNoteEl) {
       activeNoteEl.textContent = `${note.label} · ${note.frequencyHz.toFixed(1)} HZ`;
     }
@@ -264,6 +263,9 @@ export function initBellInstrumentFeature({
       btn.classList.add('is-struck');
       window.setTimeout(() => btn.classList.remove('is-struck'), 180);
     }
+    void ensureAudioEnabled().then(() => {
+      audio.playCarillonNote(idx, idx / (CARILLON_SCALE.length - 1));
+    });
   };
 
   if (chimeKeysEl) {
@@ -277,7 +279,7 @@ export function initBellInstrumentFeature({
       label.textContent = note.label;
       btn.append(kbd, label);
       btn.addEventListener('click', () => {
-        void playKeyIndex(idx);
+        playKeyIndex(idx);
       });
       keyButtons.set(note.key, btn);
       chimeKeysEl.appendChild(btn);
@@ -300,7 +302,7 @@ export function initBellInstrumentFeature({
     const key = event.key.toLowerCase();
     const noteIdx = CARILLON_SCALE.findIndex((n) => n.key === key);
     if (noteIdx >= 0) {
-      void playKeyIndex(noteIdx);
+      playKeyIndex(noteIdx);
       return;
     }
 
@@ -312,7 +314,7 @@ export function initBellInstrumentFeature({
           rect.top < window.innerHeight * 0.85 && rect.bottom > window.innerHeight * 0.15;
         if (inView) {
           event.preventDefault();
-          void strikeBell(true);
+          strikeBell(true);
         }
       }
     }

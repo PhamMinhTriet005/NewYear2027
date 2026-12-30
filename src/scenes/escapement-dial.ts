@@ -204,9 +204,9 @@ export function renderEscapementDialSvg(): string {
 export function renderEphemerisDiagramSvg(milestone: EphemerisMilestone): string {
   const r = 34;
   const illum = Math.min(1, Math.max(0, milestone.moonIllumination));
-  // Waning crescent lit on the left limb; compute elliptical terminator rx.
+  // Waning crescent lit on the left limb: terminator bows leftward (sweep=1) when illum < 0.5.
   const rx = Math.abs(r * (1 - 2 * illum)).toFixed(2);
-  const sweepTerminator = illum < 0.5 ? 0 : 1;
+  const sweepTerminator = illum < 0.5 ? 1 : 0;
 
   const moonLitPath =
     illum <= 0.01

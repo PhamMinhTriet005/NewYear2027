@@ -40,15 +40,17 @@
 .masthead-nav {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 15px;
   font-family: var(--font-mono);
-  font-size: 0.69rem;
-  letter-spacing: 0.1em;
+  font-size: 0.65rem;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: var(--text-light-muted);
+  white-space: nowrap;
 }
 
 .masthead-nav a {
+  white-space: nowrap;
   transition: color 0.2s var(--ease-editorial);
 }
 
@@ -266,11 +268,23 @@
 }
 
 /* Responsive Breakpoints */
-@media (max-width: 1080px) {
+.hero-grid > *,
+.carillon-grid > *,
+.dispatch-studio > *,
+.ephemeris-card > *,
+.meridian-telemetry > *,
+.cabinet-viewer > *,
+.constellation-panel > * {
+  min-width: 0;
+}
+
+@media (max-width: 1220px) {
   .masthead-nav {
     display: none;
   }
+}
 
+@media (max-width: 1080px) {
   .hero-grid,
   .carillon-grid,
   .dispatch-studio {
@@ -284,13 +298,27 @@
 
 @media (max-width: 640px) {
   .masthead-inner {
-    width: calc(100% - 24px);
-    gap: 8px;
+    width: calc(100% - 20px);
+    gap: 6px;
+  }
+
+  .masthead-brand {
+    gap: 6px;
   }
 
   .masthead-brand span {
-    font-size: 0.68rem;
-    letter-spacing: 0.08em;
+    font-size: 0.62rem;
+    letter-spacing: 0.05em;
+  }
+
+  .masthead-controls {
+    gap: 5px;
+  }
+
+  .masthead-controls .ctrl-pill {
+    padding: 5px 7px;
+    font-size: 0.58rem;
+    letter-spacing: 0.04em;
   }
 
   #rehearse-nav-btn {

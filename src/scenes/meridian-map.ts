@@ -75,6 +75,19 @@ export function renderMeridianMapSvg(
   const dateLine =
     'M 998 0 L 998 92 L 972 118 L 998 148 L 998 205 L 44 218 L 44 252 L 998 268 L 998 460';
 
+  const shortCityLabel = (id: string, fallback: string): string => {
+    const custom: Record<string, string> = {
+      'utc-0500': 'NYC',
+      'utc-0800': 'LA',
+      'utc-0600': 'Mexico',
+      'utc-1200': 'Baker',
+      'utc+1300': 'Auckland',
+      'utc+0100': 'Paris',
+      'utc+0000': 'London',
+    };
+    return custom[id] ?? fallback.split(' ')[0] ?? fallback;
+  };
+
   const beacons = entries
     .map(({ zone, status }) => {
       const { x, y } = projectLonLat(zone.lon, zone.lat);
@@ -90,9 +103,16 @@ export function renderMeridianMapSvg(
           ? `<circle class="meridian-beacon-pulse" cx="${x}" cy="${y}" r="8" fill="none" stroke="${isCrossing ? '#d44937' : '#e4c47d'}" stroke-width="1.3" />`
           : '';
 
+      const clampedLabelX = Math.min(MAP_W - 34, Math.max(26, x));
+      const labelY =
+        zone.id === 'utc+0100' || zone.id === 'utc-1200'
+          ? y + 14
+          : zone.id === 'utc+0000'
+            ? y - 11
+            : y - 9;
       const label =
         zone.featured || isSelected
-          ? `<text x="${x}" y="${y - 9}" text-anchor="middle" fill="${isArrived || isCrossing ? '#f2ece1' : 'rgba(197,206,219,0.58)'}" font-family="IBM Plex Mono, monospace" font-size="8.2" letter-spacing="0.4">${zone.city.split(' ')[0]}</text>`
+          ? `<text x="${clampedLabelX}" y="${labelY}" text-anchor="middle" fill="${isArrived || isCrossing ? '#f2ece1' : 'rgba(197,206,219,0.62)'}" font-family="IBM Plex Mono, monospace" font-size="8.2" letter-spacing="0.4">${shortCityLabel(zone.id, zone.city)}</text>`
           : '';
 
       return `
