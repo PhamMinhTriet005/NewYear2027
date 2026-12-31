@@ -22,6 +22,7 @@ export function initFireworksTheaterFeature(audio: ObservatoryAudioEngine): void
       img.src = plate.src;
       img.alt = `${plate.title} by ${plate.creator}`;
       img.loading = 'lazy';
+      img.decoding = 'async';
       frame.appendChild(img);
 
       const meta = document.createElement('figcaption');

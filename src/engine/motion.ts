@@ -2,7 +2,6 @@ import gsap from 'gsap';
 import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
-import Lenis from 'lenis';
 
 gsap.registerPlugin(ScrollTrigger, SplitText, DrawSVGPlugin);
 
@@ -12,131 +11,108 @@ export interface MotionHandle {
 }
 
 /**
- * Coordinates GSAP 3.15 (SplitText, DrawSVGPlugin, ScrollTrigger), Lenis smooth scroll,
- * scroll-scrubbed astrolabe rotation, clip-path museum plate reveals, and desktop brass reticle cursor.
+ * Silky 100% native-compositor scroll choreography (zero Lenis wheel-hijacking lag,
+ * zero per-frame scrub clipPath repaints, pure GPU transform/opacity reveals).
  */
 export function initObservatoryMotion(): MotionHandle {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const progressBar = document.getElementById('scroll-progress');
-  let lenis: Lenis | null = null;
-  let tickFn: ((time: number) => void) | null = null;
+  let progressRafPending = false;
 
   const updateScrollProgress = (): void => {
+    progressRafPending = false;
     if (!progressBar) return;
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    const pct = Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100));
-    progressBar.style.width = `${pct.toFixed(2)}%`;
+    const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+    progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
   };
 
-  window.addEventListener('scroll', updateScrollProgress, { passive: true });
+  const onScroll = (): void => {
+    if (!progressRafPending) {
+      progressRafPending = true;
+      requestAnimationFrame(updateScrollProgress);
+    }
+  };
+
+  window.addEventListener('scroll', onScroll, { passive: true });
   updateScrollProgress();
 
   if (!reducedMotion) {
-    lenis = new Lenis({
-      duration: 1.08,
-      smoothWheel: true,
-    });
-    lenis.on('scroll', () => {
-      ScrollTrigger.update();
-      updateScrollProgress();
-    });
-
-    tickFn = (time: number): void => {
-      lenis?.raf(time * 1000);
-    };
-    gsap.ticker.add(tickFn);
-    gsap.ticker.lagSmoothing(0);
-
-    // 1. Desktop Brass Reticle Cursor
+    // 1. Lightweight GPU-only Desktop Brass Reticle Cursor (no width/margin layout thrash)
     const cursorEl = document.getElementById('brass-cursor');
     if (cursorEl && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-      const moveX = gsap.quickTo(cursorEl, 'x', { duration: 0.24, ease: 'power3.out' });
-      const moveY = gsap.quickTo(cursorEl, 'y', { duration: 0.24, ease: 'power3.out' });
-      window.addEventListener('pointermove', (e) => {
-        cursorEl.classList.add('is-visible');
-        moveX(e.clientX);
-        moveY(e.clientY);
-        const target = e.target as Element | null;
-        const interactive = Boolean(
-          target?.closest('a, button, input, textarea, canvas, .museum-vitrine, summary'),
-        );
-        cursorEl.classList.toggle('is-interactive', interactive);
-      });
+      let curX = -100;
+      let curY = -100;
+      let cursorInteractive = false;
+      let cursorPending = false;
+
+      const paintCursor = (): void => {
+        cursorPending = false;
+        const scale = cursorInteractive ? 1.48 : 1;
+        cursorEl.style.transform = `translate3d(${curX}px, ${curY}px, 0) scale(${scale})`;
+      };
+
+      window.addEventListener(
+        'pointermove',
+        (e) => {
+          curX = e.clientX;
+          curY = e.clientY;
+          const target = e.target as Element | null;
+          cursorInteractive = Boolean(
+            target?.closest('a, button, input, textarea, canvas, .museum-vitrine, summary'),
+          );
+          cursorEl.classList.add('is-visible');
+          cursorEl.classList.toggle('is-interactive', cursorInteractive);
+          if (!cursorPending) {
+            cursorPending = true;
+            requestAnimationFrame(paintCursor);
+          }
+        },
+        { passive: true },
+      );
+
       document.addEventListener('pointerleave', () => {
         cursorEl.classList.remove('is-visible');
       });
     }
 
-    // 2. Sculpted SplitText entrance on Hero display headline
+    // 2. Sculpted SplitText entrance on Hero display headline (plays once after preloader unveils)
     const heroTitle = document.getElementById('hero-title');
     if (heroTitle) {
       try {
         const split = new SplitText(heroTitle, { type: 'lines,words' });
         gsap.from(split.words, {
-          y: 26,
+          y: 22,
           opacity: 0,
-          duration: 0.9,
-          stagger: 0.05,
+          duration: 0.78,
+          stagger: 0.045,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
         });
       } catch {
-        // Ignore if SplitText cannot split prior to layout
+        // Ignore gracefully
       }
     }
 
-    // 3. Scroll-scrubbed astrolabe halo rotation behind Act I regulator
-    const halo = document.getElementById('astrolabe-halo');
-    if (halo) {
-      gsap.to(halo, {
-        rotation: 55,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: '#act-overture',
-          start: 'top top',
-          end: 'bottom top',
-          scrub: 0.8,
-        },
-      });
-    }
-
-    // 4. Asymmetric Museum Plate clip-path curtain reveals + gentle parallax drift
+    // 3. Lightweight GPU-composited once-on-enter museum plate reveals (zero scrub jank!)
     const museumPlates = document.querySelectorAll<HTMLElement>('.museum-plate');
     museumPlates.forEach((plate, idx) => {
-      const frame = plate.querySelector<HTMLElement>('.museum-plate-frame');
-      if (frame) {
-        gsap.fromTo(
-          frame,
-          { clipPath: 'inset(12% 0% 0% 0%)', opacity: 0.3 },
-          {
-            clipPath: 'inset(0% 0% 0% 0%)',
-            opacity: 1,
-            duration: 0.95,
-            ease: 'power3.out',
-            clearProps: 'clipPath,opacity',
-            scrollTrigger: {
-              trigger: plate,
-              start: 'top 86%',
-              once: true,
-            },
-          },
-        );
-      }
-
-      const drift = idx % 2 === 0 ? -18 : 18;
-      gsap.to(plate, {
-        y: drift,
-        ease: 'none',
+      gsap.from(plate, {
+        y: 24,
+        opacity: 0,
+        duration: 0.68,
+        delay: (idx % 3) * 0.07,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
         scrollTrigger: {
-          trigger: '#act-pyrotechnics',
-          start: 'top bottom',
-          end: 'bottom top',
-          scrub: 0.7,
+          trigger: plate,
+          start: 'top 90%',
+          once: true,
         },
       });
     });
 
-    // 5. DrawSVG constellation trace on Act IV Winter Sky chart
+    // 4. DrawSVG constellation trace on Act IV Winter Sky chart (plays once)
     const constellationPaths = document.querySelectorAll<SVGPathElement>('.draw-constellation');
     if (constellationPaths.length > 0) {
       gsap.fromTo(
@@ -144,37 +120,38 @@ export function initObservatoryMotion(): MotionHandle {
         { drawSVG: '0%' },
         {
           drawSVG: '100%',
-          duration: 1.5,
-          stagger: 0.18,
+          duration: 1.35,
+          stagger: 0.14,
           ease: 'power2.inOut',
           scrollTrigger: {
             trigger: '#constellations-mount',
-            start: 'top 82%',
+            start: 'top 84%',
             once: true,
           },
         },
       );
     }
 
-    // 6. Editorial section headers entrance
+    // 5. Crisp once-on-enter reveals for act headers
     document
       .querySelectorAll<HTMLElement>('.act-header, .folio-intro-grid, .belfry-header')
       .forEach((header) => {
         gsap.from(header, {
-          y: 24,
+          y: 20,
           opacity: 0,
-          duration: 0.75,
+          duration: 0.62,
           ease: 'power2.out',
           clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: header,
-            start: 'top 86%',
+            start: 'top 88%',
             once: true,
           },
         });
       });
   }
 
+  // Native smooth anchor scrolling cleanly offset for the fixed masthead
   document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((anchor) => {
     anchor.addEventListener('click', (event) => {
       const href = anchor.getAttribute('href');
@@ -182,30 +159,25 @@ export function initObservatoryMotion(): MotionHandle {
       const target = document.querySelector<HTMLElement>(href);
       if (!target) return;
       event.preventDefault();
-      if (lenis) {
-        lenis.scrollTo(target, { offset: -62 });
-      } else {
-        target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
-      }
+      const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - 62);
+      window.scrollTo({ top, behavior: reducedMotion ? 'auto' : 'smooth' });
     });
   });
 
   return {
     scrollTo(target: string | number): void {
-      if (lenis) {
-        lenis.scrollTo(target, { offset: -62 });
-      } else if (typeof target === 'number') {
-        window.scrollTo({ top: target, behavior: reducedMotion ? 'auto' : 'smooth' });
-      } else {
-        document.querySelector<HTMLElement>(target)?.scrollIntoView({
-          behavior: reducedMotion ? 'auto' : 'smooth',
-        });
+      const behavior: ScrollBehavior = reducedMotion ? 'auto' : 'smooth';
+      if (typeof target === 'number') {
+        window.scrollTo({ top: target, behavior });
+        return;
       }
+      const el = document.querySelector<HTMLElement>(target);
+      if (!el) return;
+      const top = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 62);
+      window.scrollTo({ top, behavior });
     },
     destroy(): void {
-      window.removeEventListener('scroll', updateScrollProgress);
-      if (tickFn) gsap.ticker.remove(tickFn);
-      lenis?.destroy();
+      window.removeEventListener('scroll', onScroll);
       ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
     },
   };

@@ -108,6 +108,7 @@ export function initObservatoryCabinetFeature(): void {
       thumb.src = plate.src;
       thumb.alt = plate.title;
       thumb.loading = 'lazy';
+      thumb.decoding = 'async';
 
       const label = document.createElement('span');
       label.textContent = `${plate.origin.split(',')[0]} · ${plate.year}`;

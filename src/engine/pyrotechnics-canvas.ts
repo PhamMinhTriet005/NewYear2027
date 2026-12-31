@@ -4,6 +4,7 @@ import {
   type ShellPalette,
   type ShellType,
 } from './pyrotechnics-physics.ts';
+import { observeElementVisibility, type VisibilityGateHandle } from './viewport-gate.ts';
 
 export interface PyrotechnicsStageOptions {
   readonly transparentBackdrop?: boolean;
@@ -23,9 +24,11 @@ interface BackdropStar {
 }
 
 /**
- * High-FPS Canvas 2D renderer for 3D-projected pyrotechnics with drifting lit
- * atmospheric smoke clouds, handcrafted world observatory/bridge skyline silhouette,
- * pre-rendered additive glow sprites, Jan 1, 2027 Sirius sky, and shimmering river reflections.
+ * High-FPS Canvas 2D renderer for 3D-projected pyrotechnics.
+ * Performance hardened:
+ *  - Viewport-gated via observeElementVisibility (0% CPU/GPU when off-screen)
+ *  - Pre-cached sky & water gradients on resize, DPR capped at 1.5
+ *  - Pre-rendered offscreen additive glow sprites (zero shadowBlur overhead)
  */
 export class PyrotechnicsStage {
   private readonly canvas: HTMLCanvasElement;
@@ -33,7 +36,11 @@ export class PyrotechnicsStage {
   private readonly options: PyrotechnicsStageOptions;
   private readonly world = new PyrotechnicsWorld();
   private readonly glowCache = new Map<string, HTMLCanvasElement>();
+  private readonly visibilityGate: VisibilityGateHandle;
+
   private stars: BackdropStar[] = [];
+  private skyGrad: CanvasGradient | null = null;
+  private waterGrad: CanvasGradient | null = null;
   private width = 800;
   private height = 450;
   private horizonY = 350;
@@ -41,7 +48,7 @@ export class PyrotechnicsStage {
   private lastTs = 0;
   private elapsed = 0;
   private burstCount = 0;
-  private paused = false;
+  private active = false;
   private readonly reducedMotion: boolean;
   private readonly resizeObserver: ResizeObserver | null;
 
@@ -57,15 +64,22 @@ export class PyrotechnicsStage {
 
     this.resize();
     this.resizeObserver =
-      typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(() => {
-            this.resize();
-          })
-        : null;
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => this.resize()) : null;
     this.resizeObserver?.observe(this.canvas);
 
-    document.addEventListener('visibilitychange', this.handleVisibility);
-    this.startLoop();
+    this.visibilityGate = observeElementVisibility(this.canvas, (isVisible) => {
+      this.active = isVisible;
+      if (isVisible) {
+        this.startLoop();
+      } else {
+        this.stopLoop();
+      }
+    });
+
+    if (this.visibilityGate.isActive()) {
+      this.active = true;
+      this.startLoop();
+    }
   }
 
   public getBurstCount(): number {
@@ -108,6 +122,10 @@ export class PyrotechnicsStage {
       palette,
       wish,
     });
+
+    if (this.active && this.rafId === null) {
+      this.startLoop();
+    }
   }
 
   public fireChoreographedSalvo(count = 10): void {
@@ -117,7 +135,7 @@ export class PyrotechnicsStage {
     for (let i = 0; i < count; i += 1) {
       const delayMs = i * (this.reducedMotion ? 520 : 320) + Math.random() * 140;
       window.setTimeout(() => {
-        if (this.paused) {
+        if (!this.active) {
           return;
         }
         const normX = 0.14 + (i / Math.max(1, count - 1)) * 0.72 + (Math.random() - 0.5) * 0.08;
@@ -134,26 +152,16 @@ export class PyrotechnicsStage {
   }
 
   public destroy(): void {
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
+    this.stopLoop();
     this.resizeObserver?.disconnect();
-    document.removeEventListener('visibilitychange', this.handleVisibility);
+    this.visibilityGate.destroy();
   }
-
-  private readonly handleVisibility = (): void => {
-    this.paused = document.hidden;
-    if (!this.paused) {
-      this.lastTs = performance.now();
-    }
-  };
 
   private resize(): void {
     const rect = this.canvas.getBoundingClientRect();
     const cssW = Math.max(300, Math.round(rect.width || this.canvas.clientWidth || 800));
     const cssH = Math.max(240, Math.round(rect.height || this.canvas.clientHeight || 460));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
     this.width = cssW;
     this.height = cssH;
@@ -163,12 +171,29 @@ export class PyrotechnicsStage {
     this.canvas.height = Math.round(cssH * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    // Pre-cache static backdrop gradients once per resize
+    const sky = this.ctx.createLinearGradient(0, 0, 0, this.horizonY);
+    sky.addColorStop(0, '#03060d');
+    sky.addColorStop(0.58, '#091122');
+    sky.addColorStop(0.88, '#121f38');
+    sky.addColorStop(1, '#1d2b45');
+    this.skyGrad = sky;
+
+    const water = this.ctx.createLinearGradient(0, this.horizonY, 0, this.height);
+    water.addColorStop(0, '#0a1428');
+    water.addColorStop(0.5, '#060c19');
+    water.addColorStop(1, '#03060c');
+    this.waterGrad = water;
+
     this.buildStarfield();
+    if (this.active) {
+      this.render();
+    }
   }
 
   private buildStarfield(): void {
     const starPalette = ['#fff6e0', '#d8e6f8', '#f2d9a0', '#b7d0ec'];
-    const count = this.options.showStarfield ? 128 : 48;
+    const count = this.options.showStarfield ? 104 : 42;
     const list: BackdropStar[] = [];
     let seed = 20270101;
     const next = (): number => {
@@ -201,9 +226,7 @@ export class PyrotechnicsStage {
 
   private getGlowSprite(color: string): HTMLCanvasElement {
     const cached = this.glowCache.get(color);
-    if (cached) {
-      return cached;
-    }
+    if (cached) return cached;
     const sprite = document.createElement('canvas');
     sprite.width = 32;
     sprite.height = 32;
@@ -221,34 +244,39 @@ export class PyrotechnicsStage {
   }
 
   private startLoop(): void {
+    if (this.rafId !== null) return;
     this.lastTs = performance.now();
     const frame = (now: number): void => {
+      if (!this.active) {
+        this.rafId = null;
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0, (now - this.lastTs) / 1000));
       this.lastTs = now;
-      if (!this.paused) {
-        this.elapsed += dt;
-        const detonations = this.world.step(dt, this.width, this.horizonY);
-        for (const event of detonations) {
-          this.options.onDetonate?.(event);
-        }
-        this.render();
+      this.elapsed += dt;
+      const detonations = this.world.step(dt, this.width, this.horizonY);
+      for (const event of detonations) {
+        this.options.onDetonate?.(event);
       }
+      this.render();
       this.rafId = requestAnimationFrame(frame);
     };
     this.rafId = requestAnimationFrame(frame);
+  }
+
+  private stopLoop(): void {
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
   }
 
   private render(): void {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.width, this.height);
 
-    if (!this.options.transparentBackdrop) {
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, this.horizonY);
-      skyGrad.addColorStop(0, '#03060d');
-      skyGrad.addColorStop(0.58, '#091122');
-      skyGrad.addColorStop(0.88, '#121f38');
-      skyGrad.addColorStop(1, '#1d2b45');
-      ctx.fillStyle = skyGrad;
+    if (!this.options.transparentBackdrop && this.skyGrad) {
+      ctx.fillStyle = this.skyGrad;
       ctx.fillRect(0, 0, this.width, this.horizonY);
     }
 
@@ -256,7 +284,6 @@ export class PyrotechnicsStage {
       this.renderStars(ctx);
     }
 
-    // Drifting luminous pyrotechnic smoke clouds
     if (this.world.smoke.length > 0) {
       ctx.save();
       for (const s of this.world.smoke) {
@@ -274,7 +301,6 @@ export class PyrotechnicsStage {
       ctx.restore();
     }
 
-    // Additive flashes, rockets & dual-tone cooling sparks
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (const f of this.world.flashes) {
@@ -311,7 +337,6 @@ export class PyrotechnicsStage {
     }
     ctx.restore();
 
-    // Floating serif wish inscriptions
     if (this.world.wishes.length > 0) {
       ctx.save();
       ctx.textAlign = 'center';
@@ -327,7 +352,6 @@ export class PyrotechnicsStage {
       ctx.restore();
     }
 
-    // Handcrafted observatory & harbour skyline silhouette + shimmering water reflection
     if (this.options.showWaterReflection) {
       this.renderSkylineSilhouette(ctx);
       this.renderWaterReflection(ctx);
@@ -338,22 +362,17 @@ export class PyrotechnicsStage {
     const w = this.width;
     const h = this.horizonY;
     ctx.save();
-
-    // Distant low hill & promenade silhouette
     ctx.fillStyle = '#060a14';
     ctx.beginPath();
     ctx.moveTo(0, h);
     ctx.lineTo(0, h - 18);
     ctx.quadraticCurveTo(w * 0.14, h - 36, w * 0.28, h - 16);
     ctx.lineTo(w * 0.36, h - 16);
-    // Classical Observatory Dome left-of-center
     ctx.lineTo(w * 0.37, h - 30);
     ctx.arc(w * 0.4, h - 30, Math.min(26, w * 0.028), Math.PI, 0, false);
     ctx.lineTo(w * 0.44, h - 14);
-    // Delicate arched bridge silhouette across center-right
     ctx.lineTo(w * 0.56, h - 14);
     ctx.quadraticCurveTo(w * 0.65, h - 34, w * 0.74, h - 14);
-    // Tall horological clocktower spire
     ctx.lineTo(w * 0.78, h - 14);
     ctx.lineTo(w * 0.785, h - 46);
     ctx.lineTo(w * 0.793, h - 62);
@@ -364,7 +383,6 @@ export class PyrotechnicsStage {
     ctx.closePath();
     ctx.fill();
 
-    // Warm distant waterfront lantern specks
     ctx.fillStyle = 'rgba(244, 213, 141, 0.55)';
     for (let i = 0; i < 18; i += 1) {
       const lx = ((i + 0.5) / 18) * w + Math.sin(i * 4.2) * 14;
@@ -402,14 +420,11 @@ export class PyrotechnicsStage {
 
   private renderWaterReflection(ctx: CanvasRenderingContext2D): void {
     const waterH = this.height - this.horizonY;
-    const waterGrad = ctx.createLinearGradient(0, this.horizonY, 0, this.height);
-    waterGrad.addColorStop(0, '#0a1428');
-    waterGrad.addColorStop(0.5, '#060c19');
-    waterGrad.addColorStop(1, '#03060c');
-    ctx.fillStyle = waterGrad;
-    ctx.fillRect(0, this.horizonY, this.width, waterH);
+    if (this.waterGrad) {
+      ctx.fillStyle = this.waterGrad;
+      ctx.fillRect(0, this.horizonY, this.width, waterH);
+    }
 
-    // Subtle horizontal water sheen bands
     ctx.strokeStyle = 'rgba(200, 164, 93, 0.24)';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -417,7 +432,6 @@ export class PyrotechnicsStage {
     ctx.lineTo(this.width, this.horizonY);
     ctx.stroke();
 
-    // Reflected firework light columns shimmering across dark ripples
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
 

@@ -9,6 +9,7 @@ import {
 } from '../core/calendar.ts';
 import type { ObservatoryAudioEngine } from '../engine/audio.ts';
 import { PyrotechnicsStage } from '../engine/pyrotechnics-canvas.ts';
+import { observeElementVisibility } from '../engine/viewport-gate.ts';
 import { renderEphemerisDiagramSvg, renderEscapementDialSvg } from '../scenes/escapement-dial.ts';
 
 export interface CountdownOptions {
@@ -63,6 +64,10 @@ export function initCountdownFeature({ audio, onScrollToHero }: CountdownOptions
   let isTock = false;
   let celebratedRealMidnight = false;
 
+  let clockRafId: number | null = null;
+  let heroVisible = true;
+  let wakeClock: (() => void) | null = null;
+
   const triggerMidnightCelebration = (): void => {
     audio.strikeBronzeBell(146.83);
     heroStage?.fireChoreographedSalvo(8);
@@ -82,6 +87,7 @@ export function initCountdownFeature({ audio, onScrollToHero }: CountdownOptions
       rehearseHeroBtn.textContent = 'Rehearsing T-10s...';
     }
     onScrollToHero();
+    wakeClock?.();
   };
 
   modeToggleBtn?.addEventListener('click', () => {
@@ -91,6 +97,7 @@ export function initCountdownFeature({ audio, onScrollToHero }: CountdownOptions
     if (rehearseHeroBtn) {
       rehearseHeroBtn.textContent = 'Rehearse Midnight (T-10s)';
     }
+    wakeClock?.();
   });
 
   rehearseHeroBtn?.addEventListener('click', () => {
@@ -111,8 +118,25 @@ export function initCountdownFeature({ audio, onScrollToHero }: CountdownOptions
   });
 
   const ARC_CIRCUMFERENCE = 836;
+  const heroSection = document.getElementById('act-overture');
+
+  const scheduleClockFrame = (): void => {
+    if (clockRafId !== null || (!heroVisible && !rehearsal.isActive())) {
+      return;
+    }
+    clockRafId = requestAnimationFrame(updateFrame);
+  };
+  wakeClock = scheduleClockFrame;
+
+  const stopClockLoop = (): void => {
+    if (clockRafId !== null) {
+      cancelAnimationFrame(clockRafId);
+      clockRafId = null;
+    }
+  };
 
   const updateFrame = (): void => {
+    clockRafId = null;
     const realNowMs = Date.now();
     const targetMs = getNewYearTargetMs(mode);
     const sampled = rehearsal.sample(realNowMs, targetMs);
@@ -201,10 +225,23 @@ export function initCountdownFeature({ audio, onScrollToHero }: CountdownOptions
       triggerMidnightCelebration();
     }
 
-    requestAnimationFrame(updateFrame);
+    if (heroVisible || rehearsal.isActive()) {
+      scheduleClockFrame();
+    }
   };
 
-  requestAnimationFrame(updateFrame);
+  if (heroSection) {
+    const gate = observeElementVisibility(heroSection, (isVisible) => {
+      heroVisible = isVisible;
+      if (isVisible || rehearsal.isActive()) {
+        scheduleClockFrame();
+      } else {
+        stopClockLoop();
+      }
+    });
+    heroVisible = gate.isActive();
+  }
+  updateFrame();
 
   // Wire Early-2027 Celestial Ephemeris Ribbon
   initEphemerisRibbon();

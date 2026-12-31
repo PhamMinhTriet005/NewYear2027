@@ -1,5 +1,6 @@
 import type { MeridianWaveEntry } from '../core/meridians.ts';
 import { WORLD_LAND_RINGS } from '../data/world-land.ts';
+import { observeElementVisibility, type VisibilityGateHandle } from './viewport-gate.ts';
 
 const DEG2RAD = Math.PI / 180;
 
@@ -54,21 +55,28 @@ interface HitBeacon {
 
 /**
  * Interactive Draggable 3D Orthographic Brass-and-Obsidian Observatory Globe.
- * Renders real Natural Earth 110m coastlines, curved latitude/longitude graticules,
- * golden atmospheric Fresnel halo, 3D sweeping 00:00 midnight meridian arc,
- * great-circle city linkages, and clickable 38-UTC city beacons.
+ * Performance hardened:
+ *  - Completely pauses rAF when off-screen or tab hidden via observeElementVisibility
+ *  - Pre-renders static 360-degree brass bezel & radial Fresnel/ocean/rim gradients on resize
+ *  - Caps DPR at 1.5 for crisp 60fps rendering on integrated GPUs
  */
 export class ObservatoryGlobe {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly options: ObservatoryGlobeOptions;
   private readonly resizeObserver: ResizeObserver | null;
+  private readonly visibilityGate: VisibilityGateHandle;
 
   private width = 680;
   private height = 560;
   private radius = 225;
   private cx = 340;
   private cy = 280;
+
+  // Cached GPU/Canvas static layers & gradients (rebuilt only on resize)
+  private bezelCache: HTMLCanvasElement | null = null;
+  private oceanGrad: CanvasGradient | null = null;
+  private rimGrad: CanvasGradient | null = null;
 
   private centerLon = 10;
   private centerLat = 18;
@@ -90,7 +98,7 @@ export class ObservatoryGlobe {
   private rafId: number | null = null;
   private elapsed = 0;
   private lastTs = 0;
-  private paused = false;
+  private active = false;
 
   public constructor(canvas: HTMLCanvasElement, options: ObservatoryGlobeOptions = {}) {
     const ctx = canvas.getContext('2d');
@@ -107,8 +115,19 @@ export class ObservatoryGlobe {
     this.resizeObserver?.observe(this.canvas);
 
     this.bindPointerEvents();
-    document.addEventListener('visibilitychange', this.handleVisibility);
-    this.startLoop();
+    this.visibilityGate = observeElementVisibility(this.canvas, (isVisible) => {
+      this.active = isVisible;
+      if (isVisible) {
+        this.startLoop();
+      } else {
+        this.stopLoop();
+      }
+    });
+
+    if (this.visibilityGate.isActive()) {
+      this.active = true;
+      this.startLoop();
+    }
   }
 
   public setState(
@@ -129,23 +148,17 @@ export class ObservatoryGlobe {
         this.autoFollow = true;
       }
     }
+
+    if (this.active) {
+      this.render();
+    }
   }
 
   public destroy(): void {
-    if (this.rafId !== null) {
-      cancelAnimationFrame(this.rafId);
-      this.rafId = null;
-    }
+    this.stopLoop();
     this.resizeObserver?.disconnect();
-    document.removeEventListener('visibilitychange', this.handleVisibility);
+    this.visibilityGate.destroy();
   }
-
-  private readonly handleVisibility = (): void => {
-    this.paused = document.hidden;
-    if (!this.paused) {
-      this.lastTs = performance.now();
-    }
-  };
 
   private bindPointerEvents(): void {
     this.canvas.addEventListener('pointerdown', (e) => {
@@ -183,9 +196,7 @@ export class ObservatoryGlobe {
       this.canvas.style.cursor = 'grab';
       if (!this.dragMoved) {
         const rect = this.canvas.getBoundingClientRect();
-        const px = e.clientX - rect.left;
-        const py = e.clientY - rect.top;
-        this.tryPickBeacon(px, py);
+        this.tryPickBeacon(e.clientX - rect.left, e.clientY - rect.top);
       }
     };
 
@@ -219,7 +230,7 @@ export class ObservatoryGlobe {
     const rect = this.canvas.getBoundingClientRect();
     const cssW = Math.max(300, Math.round(rect.width || 640));
     const cssH = Math.max(320, Math.round(rect.height || 520));
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
 
     this.width = cssW;
     this.height = cssH;
@@ -230,21 +241,99 @@ export class ObservatoryGlobe {
     this.canvas.width = Math.round(cssW * dpr);
     this.canvas.height = Math.round(cssH * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    this.rebuildStaticCache(dpr);
+    if (this.active) {
+      this.render();
+    }
+  }
+
+  private rebuildStaticCache(dpr: number): void {
+    const { cx, cy, radius } = this;
+
+    // Pre-cache ocean & limb rim gradients
+    const ocean = this.ctx.createRadialGradient(
+      cx - radius * 0.32,
+      cy - radius * 0.28,
+      radius * 0.12,
+      cx,
+      cy,
+      radius * 1.05,
+    );
+    ocean.addColorStop(0, '#13223e');
+    ocean.addColorStop(0.62, '#0a1326');
+    ocean.addColorStop(1, '#040812');
+    this.oceanGrad = ocean;
+
+    const rim = this.ctx.createRadialGradient(cx, cy, radius * 0.72, cx, cy, radius);
+    rim.addColorStop(0, 'rgba(7, 11, 20, 0)');
+    rim.addColorStop(0.84, 'rgba(7, 11, 20, 0.22)');
+    rim.addColorStop(1, 'rgba(228, 196, 125, 0.32)');
+    this.rimGrad = rim;
+
+    // Pre-render exterior brass bezel + Fresnel halo once into an offscreen canvas
+    const off = document.createElement('canvas');
+    off.width = Math.round(this.width * dpr);
+    off.height = Math.round(this.height * dpr);
+    const octx = off.getContext('2d');
+    if (octx) {
+      octx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const halo = octx.createRadialGradient(cx, cy, radius * 0.86, cx, cy, radius * 1.24);
+      halo.addColorStop(0, 'rgba(200, 164, 93, 0.24)');
+      halo.addColorStop(0.55, 'rgba(110, 152, 206, 0.08)');
+      halo.addColorStop(1, 'rgba(7, 11, 20, 0)');
+      octx.fillStyle = halo;
+      octx.beginPath();
+      octx.arc(cx, cy, radius * 1.24, 0, Math.PI * 2);
+      octx.fill();
+
+      const outerR = radius + 16;
+      octx.strokeStyle = 'rgba(200, 164, 93, 0.24)';
+      octx.lineWidth = 0.9;
+      octx.beginPath();
+      octx.arc(cx, cy, outerR, 0, Math.PI * 2);
+      octx.stroke();
+
+      for (let deg = 0; deg < 360; deg += 5) {
+        const a = deg * DEG2RAD;
+        const major = deg % 30 === 0;
+        const r0 = outerR - (major ? 7 : 3.5);
+        const r1 = outerR + (major ? 3 : 0);
+        octx.strokeStyle = major ? 'rgba(228, 196, 125, 0.56)' : 'rgba(200, 164, 93, 0.22)';
+        octx.lineWidth = major ? 1.1 : 0.7;
+        octx.beginPath();
+        octx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+        octx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+        octx.stroke();
+      }
+    }
+    this.bezelCache = off;
   }
 
   private startLoop(): void {
+    if (this.rafId !== null) return;
     this.lastTs = performance.now();
     const frame = (now: number): void => {
+      if (!this.active) {
+        this.rafId = null;
+        return;
+      }
       const dt = Math.min(0.05, Math.max(0, (now - this.lastTs) / 1000));
       this.lastTs = now;
-      if (!this.paused) {
-        this.elapsed += dt;
-        this.updateCamera(dt);
-        this.render();
-      }
+      this.elapsed += dt;
+      this.updateCamera(dt);
+      this.render();
       this.rafId = requestAnimationFrame(frame);
     };
     this.rafId = requestAnimationFrame(frame);
+  }
+
+  private stopLoop(): void {
+    if (this.rafId !== null) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = null;
+    }
   }
 
   private updateCamera(dt: number): void {
@@ -270,111 +359,54 @@ export class ObservatoryGlobe {
     const { cx, cy, radius } = this;
     ctx.clearRect(0, 0, this.width, this.height);
 
-    // 1. Subtle exterior brass astrolabe degree ring
-    this.drawOuterBezel(ctx, cx, cy, radius);
+    // 1. Blit pre-rendered brass degree bezel & Fresnel halo (single drawImage!)
+    if (this.bezelCache) {
+      ctx.drawImage(this.bezelCache, 0, 0, this.width, this.height);
+    }
 
-    // 2. Soft golden-azure atmospheric Fresnel glow behind the sphere
-    const halo = ctx.createRadialGradient(cx, cy, radius * 0.86, cx, cy, radius * 1.24);
-    halo.addColorStop(0, 'rgba(200, 164, 93, 0.24)');
-    halo.addColorStop(0.55, 'rgba(110, 152, 206, 0.08)');
-    halo.addColorStop(1, 'rgba(7, 11, 20, 0)');
-    ctx.fillStyle = halo;
-    ctx.beginPath();
-    ctx.arc(cx, cy, radius * 1.24, 0, Math.PI * 2);
-    ctx.fill();
-
-    // 3. Clipped spherical ocean surface
+    // 2. Clipped spherical ocean & cartography
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
     ctx.clip();
 
-    const oceanGrad = ctx.createRadialGradient(
-      cx - radius * 0.32,
-      cy - radius * 0.28,
-      radius * 0.12,
-      cx,
-      cy,
-      radius * 1.05,
-    );
-    oceanGrad.addColorStop(0, '#13223e');
-    oceanGrad.addColorStop(0.62, '#0a1326');
-    oceanGrad.addColorStop(1, '#040812');
-    ctx.fillStyle = oceanGrad;
-    ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+    if (this.oceanGrad) {
+      ctx.fillStyle = this.oceanGrad;
+      ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+    }
 
-    // 4. Curved 3D Latitude & Longitude Graticules
     this.drawGraticules(ctx);
-
-    // 5. Real Natural Earth 110m Continental Polygons
     this.drawContinents(ctx);
-
-    // 6. Glowing 00:00 Midnight Meridian Great-Circle Beam
     this.drawMidnightMeridian(ctx);
-
-    // 7. Great-circle golden chain connecting arrived world cities
     this.drawArrivalArcs(ctx);
 
-    // 8. Inner atmospheric rim shadow & subtle limb illumination
-    const rimGrad = ctx.createRadialGradient(cx, cy, radius * 0.72, cx, cy, radius);
-    rimGrad.addColorStop(0, 'rgba(7, 11, 20, 0)');
-    rimGrad.addColorStop(0.84, 'rgba(7, 11, 20, 0.22)');
-    rimGrad.addColorStop(1, 'rgba(228, 196, 125, 0.32)');
-    ctx.fillStyle = rimGrad;
-    ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+    if (this.rimGrad) {
+      ctx.fillStyle = this.rimGrad;
+      ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+    }
     ctx.restore();
 
-    // 9. Crisp brass horizon rim
+    // 3. Crisp brass horizon rim
     ctx.strokeStyle = 'rgba(200, 164, 93, 0.62)';
     ctx.lineWidth = 1.25;
     ctx.beginPath();
     ctx.arc(cx, cy, radius, 0, Math.PI * 2);
     ctx.stroke();
 
-    // 10. Front-hemisphere interactive 38-UTC city beacons & labels
+    // 4. Front-hemisphere interactive 38-UTC city beacons
     this.drawBeacons(ctx);
-  }
-
-  private drawOuterBezel(
-    ctx: CanvasRenderingContext2D,
-    cx: number,
-    cy: number,
-    radius: number,
-  ): void {
-    const outerR = radius + 16;
-    ctx.save();
-    ctx.strokeStyle = 'rgba(200, 164, 93, 0.24)';
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
-    ctx.stroke();
-
-    for (let deg = 0; deg < 360; deg += 5) {
-      const a = deg * DEG2RAD;
-      const major = deg % 30 === 0;
-      const r0 = outerR - (major ? 7 : 3.5);
-      const r1 = outerR + (major ? 3 : 0);
-      ctx.strokeStyle = major ? 'rgba(228, 196, 125, 0.56)' : 'rgba(200, 164, 93, 0.22)';
-      ctx.lineWidth = major ? 1.1 : 0.7;
-      ctx.beginPath();
-      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
-      ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
-      ctx.stroke();
-    }
-    ctx.restore();
   }
 
   private drawGraticules(ctx: CanvasRenderingContext2D): void {
     const { cx, cy, radius } = this;
     ctx.save();
 
-    // Parallels of latitude
     for (let lat = -60; lat <= 60; lat += 30) {
       ctx.strokeStyle = lat === 0 ? 'rgba(200, 164, 93, 0.34)' : 'rgba(200, 164, 93, 0.11)';
       ctx.lineWidth = lat === 0 ? 1.0 : 0.65;
       ctx.beginPath();
       let started = false;
-      for (let lon = -180; lon <= 180; lon += 4) {
+      for (let lon = -180; lon <= 180; lon += 6) {
         const pt = projectSphericalPoint(lon, lat, this.centerLon, this.centerLat, radius, cx, cy);
         if (pt.visible) {
           if (!started) {
@@ -390,14 +422,13 @@ export class ObservatoryGlobe {
       ctx.stroke();
     }
 
-    // Meridians of longitude (every 15 degrees = 1 hour)
     for (let lon = -165; lon <= 180; lon += 15) {
       const isPrime = lon === 0;
       ctx.strokeStyle = isPrime ? 'rgba(200, 164, 93, 0.38)' : 'rgba(200, 164, 93, 0.1)';
       ctx.lineWidth = isPrime ? 1.05 : 0.6;
       ctx.beginPath();
       let started = false;
-      for (let lat = -85; lat <= 85; lat += 4) {
+      for (let lat = -84; lat <= 84; lat += 6) {
         const pt = projectSphericalPoint(lon, lat, this.centerLon, this.centerLat, radius, cx, cy);
         if (pt.visible) {
           if (!started) {
@@ -440,7 +471,6 @@ export class ObservatoryGlobe {
       let drawing = false;
       for (const pt of projected) {
         if (pt.z >= -0.08) {
-          // Project near-limb vertices slightly onto the sphere boundary for smooth horizon wrap
           let px = pt.x;
           let py = pt.y;
           if (pt.z < 0) {
@@ -471,7 +501,6 @@ export class ObservatoryGlobe {
     const { cx, cy, radius } = this;
     ctx.save();
 
-    // Soft glowing vermilion-gold sweep along the live 00:00 longitude arc
     for (const [width, color] of [
       [14, 'rgba(212, 73, 55, 0.16)'],
       [5, 'rgba(228, 196, 125, 0.35)'],
@@ -482,7 +511,7 @@ export class ObservatoryGlobe {
       ctx.lineCap = 'round';
       ctx.beginPath();
       let started = false;
-      for (let lat = -86; lat <= 86; lat += 2.5) {
+      for (let lat = -84; lat <= 84; lat += 4) {
         const pt = projectSphericalPoint(
           this.midnightLon,
           lat,
@@ -524,7 +553,7 @@ export class ObservatoryGlobe {
       const b = arrivedFeatured[i]!.zone;
       ctx.beginPath();
       let started = false;
-      const steps = 18;
+      const steps = 14;
       for (let s = 0; s <= steps; s += 1) {
         const t = s / steps;
         let dLon = b.lon - a.lon;
