@@ -43,18 +43,19 @@ function bootstrapObservatory(): void {
     }
   });
 
-  // Mount interactive features BEFORE motion triggers so SVG/DOM heights are accurate
+  // Mount DOM-populating exhibitions & engines BEFORE ScrollTrigger setup so measurements are exact
   initObservatoryCabinetFeature();
+  initFireworksTheaterFeature(audio);
+  initMeridianWaveFeature(audio);
+  initBellInstrumentFeature({ audio, ensureAudioEnabled });
+  initDispatchStudioFeature(audio);
+
   const motion = initObservatoryMotion();
 
   initCountdownFeature({
     audio,
     onScrollToHero: () => motion.scrollTo('#act-overture'),
   });
-  initMeridianWaveFeature(audio);
-  initFireworksTheaterFeature(audio);
-  initBellInstrumentFeature({ audio, ensureAudioEnabled });
-  initDispatchStudioFeature(audio);
 
   document.documentElement.dataset.appReady = 'true';
 }

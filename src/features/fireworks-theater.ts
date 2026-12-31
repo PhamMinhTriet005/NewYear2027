@@ -3,17 +3,20 @@ import type { ObservatoryAudioEngine } from '../engine/audio.ts';
 import { PyrotechnicsStage } from '../engine/pyrotechnics-canvas.ts';
 import type { ShellPalette, ShellType } from '../engine/pyrotechnics-physics.ts';
 
+const ROMAN_PLATES = ['PL. I', 'PL. II', 'PL. III', 'PL. IV', 'PL. V', 'PL. VI'];
+
 export function initFireworksTheaterFeature(audio: ObservatoryAudioEngine): void {
-  // 1. Populate Act III-A Global Pyrotechnics Archival Exhibition (6 verified PD/CC0 works)
+  // 1. Populate Act III-A Asymmetric Museum Editorial Spread (6 verified PD/CC0 works)
   const archiveGrid = document.getElementById('pyro-archive-grid');
   if (archiveGrid) {
     const pyroPlates = ARCHIVAL_PLATES.filter((plate) => plate.category === 'pyrotechnics');
-    for (const plate of pyroPlates) {
+    pyroPlates.forEach((plate, idx) => {
       const figure = document.createElement('figure');
-      figure.className = 'plate-card';
+      figure.className = 'museum-plate';
+      figure.dataset.parallaxSpeed = idx % 2 === 0 ? '1' : '-1';
 
       const frame = document.createElement('div');
-      frame.className = 'plate-card-frame';
+      frame.className = 'museum-plate-frame';
 
       const img = document.createElement('img');
       img.src = plate.src;
@@ -21,32 +24,28 @@ export function initFireworksTheaterFeature(audio: ObservatoryAudioEngine): void
       img.loading = 'lazy';
       frame.appendChild(img);
 
-      const body = document.createElement('figcaption');
-      body.className = 'plate-card-body';
+      const meta = document.createElement('figcaption');
+      meta.className = 'museum-plate-meta';
 
-      const origin = document.createElement('span');
-      origin.className = 'plate-card-origin';
-      origin.textContent = `${plate.origin} · ${plate.year}`;
+      const indexLine = document.createElement('span');
+      indexLine.className = 'museum-plate-index';
+      indexLine.textContent = `${ROMAN_PLATES[idx] ?? ''} · ${plate.origin} · ${plate.year}`;
 
       const title = document.createElement('h3');
-      title.className = 'plate-card-title';
+      title.className = 'museum-plate-title';
       title.textContent = plate.title;
 
       const creator = document.createElement('p');
-      creator.className = 'plate-card-creator';
-      creator.textContent = `${plate.creator} · ${plate.license}`;
+      creator.className = 'museum-plate-creator';
+      creator.textContent = `${plate.creator} — ${plate.caption}`;
 
-      const caption = document.createElement('p');
-      caption.className = 'plate-card-caption';
-      caption.textContent = plate.caption;
-
-      body.append(origin, title, creator, caption);
-      figure.append(frame, body);
+      meta.append(indexLine, title, creator);
+      figure.append(frame, meta);
       archiveGrid.appendChild(figure);
-    }
+    });
   }
 
-  // 2. Mount Interactive Wish-Driven Canvas 2D Fireworks Theater
+  // 2. Mount 100vw Full-Bleed Wish-Driven Canvas 2D Fireworks Theater
   const canvas = document.getElementById('fireworks-canvas') as HTMLCanvasElement | null;
   if (!canvas) {
     return;
@@ -74,7 +73,7 @@ export function initFireworksTheaterFeature(audio: ObservatoryAudioEngine): void
 
   const syncBurstCount = (): void => {
     if (burstCountEl) {
-      burstCountEl.textContent = `SHELLS LAUNCHED · ${stage.getBurstCount()}`;
+      burstCountEl.textContent = `SHELLS · ${stage.getBurstCount()}`;
     }
   };
 
@@ -110,8 +109,8 @@ export function initFireworksTheaterFeature(audio: ObservatoryAudioEngine): void
   wishForm?.addEventListener('submit', (event) => {
     event.preventDefault();
     const text = wishInput?.value.trim() || 'Clear skies across every meridian in 2027';
-    const nx = 0.25 + Math.random() * 0.5;
-    const ny = 0.24 + Math.random() * 0.24;
+    const nx = 0.24 + Math.random() * 0.52;
+    const ny = 0.2 + Math.random() * 0.24;
     stage.launchNormalized(nx, ny, activeShell, activePalette, text);
     if (wishInput) {
       wishInput.value = '';
@@ -120,17 +119,16 @@ export function initFireworksTheaterFeature(audio: ObservatoryAudioEngine): void
   });
 
   finaleBtn?.addEventListener('click', () => {
-    stage.fireChoreographedSalvo(12);
-    window.setTimeout(syncBurstCount, 400);
+    stage.fireChoreographedSalvo(14);
+    window.setTimeout(syncBurstCount, 450);
     window.setTimeout(syncBurstCount, 2400);
-    window.setTimeout(syncBurstCount, 4400);
+    window.setTimeout(syncBurstCount, 4600);
   });
 
   clearBtn?.addEventListener('click', () => {
     stage.clear();
   });
 
-  // Gentle silent welcome pair when Act III-B first enters the viewport
   if (typeof IntersectionObserver !== 'undefined') {
     let welcomed = false;
     const observer = new IntersectionObserver(
@@ -138,16 +136,16 @@ export function initFireworksTheaterFeature(audio: ObservatoryAudioEngine): void
         if (welcomed) return;
         if (entries.some((e) => e.isIntersecting)) {
           welcomed = true;
-          stage.launchNormalized(0.34, 0.32, 'chrysanthemum', 'gold');
+          stage.launchNormalized(0.32, 0.28, 'chrysanthemum', 'gold');
           window.setTimeout(() => {
-            stage.launchNormalized(0.66, 0.28, 'kamuro', 'vermilion');
+            stage.launchNormalized(0.68, 0.25, 'kamuro', 'vermilion');
             syncBurstCount();
-          }, 520);
+          }, 500);
           syncBurstCount();
           observer.disconnect();
         }
       },
-      { threshold: 0.3 },
+      { threshold: 0.25 },
     );
     observer.observe(canvas);
   }

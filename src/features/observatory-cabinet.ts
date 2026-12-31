@@ -43,14 +43,14 @@ export function initObservatoryCabinetFeature(): void {
     }
   }
 
-  // Interactive Act IV Archival Plate Cabinet
   const allPlates = ARCHIVAL_PLATES.filter(
     (p) => p.category === 'celestial' || p.category === 'horology',
   );
   const filtersEl = document.getElementById('cabinet-filters');
   const stripEl = document.getElementById('cabinet-strip');
   const mainImg = document.getElementById('cabinet-main-img') as HTMLImageElement | null;
-  const matteEl = document.getElementById('cabinet-matte');
+  const vitrineEl = document.getElementById('cabinet-matte');
+  const loupeEl = document.getElementById('plate-loupe');
   const counterEl = document.getElementById('cabinet-counter');
   const originEl = document.getElementById('cabinet-origin');
   const titleEl = document.getElementById('cabinet-title');
@@ -75,6 +75,9 @@ export function initObservatoryCabinetFeature(): void {
 
     mainImg.src = plate.src;
     mainImg.alt = `${plate.title} by ${plate.creator}`;
+    if (loupeEl) {
+      loupeEl.style.backgroundImage = `url("${plate.src}")`;
+    }
     if (counterEl) {
       const idxLabel = String(activeIndex + 1).padStart(2, '0');
       const totalLabel = String(visiblePlates.length).padStart(2, '0');
@@ -140,17 +143,63 @@ export function initObservatoryCabinetFeature(): void {
     }
   });
 
-  // Subtle museum matte perspective tilt (skipped under reduced motion)
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (matteEl && !reducedMotion) {
-    matteEl.addEventListener('pointermove', (event) => {
-      const rect = matteEl.getBoundingClientRect();
-      const nx = (event.clientX - rect.left) / rect.width - 0.5;
-      const ny = (event.clientY - rect.top) / rect.height - 0.5;
-      matteEl.style.transform = `perspective(900px) rotateY(${(nx * 4.5).toFixed(2)}deg) rotateX(${(-ny * 4.5).toFixed(2)}deg)`;
+  // 2.4x Interactive Observatory Brass Magnifying Loupe over the active high-res plate
+  if (vitrineEl && loupeEl) {
+    const ZOOM = 2.4;
+    const LOUPE_HALF = 84;
+
+    vitrineEl.addEventListener('pointermove', (event) => {
+      if (event.pointerType === 'touch' || !mainImg.naturalWidth || !mainImg.naturalHeight) {
+        return;
+      }
+      const vitRect = vitrineEl.getBoundingClientRect();
+      const imgRect = mainImg.getBoundingClientRect();
+
+      // Compute exact rendered bounds of object-fit: contain image
+      const natRatio = mainImg.naturalWidth / mainImg.naturalHeight;
+      const boxRatio = imgRect.width / imgRect.height;
+      let renderW = imgRect.width;
+      let renderH = imgRect.height;
+      let offsetX = imgRect.left - vitRect.left;
+      let offsetY = imgRect.top - vitRect.top;
+
+      if (natRatio > boxRatio) {
+        renderH = imgRect.width / natRatio;
+        offsetY += (imgRect.height - renderH) * 0.5;
+      } else {
+        renderW = imgRect.height * natRatio;
+        offsetX += (imgRect.width - renderW) * 0.5;
+      }
+
+      const relX = event.clientX - vitRect.left;
+      const relY = event.clientY - vitRect.top;
+      const insideImg =
+        relX >= offsetX &&
+        relX <= offsetX + renderW &&
+        relY >= offsetY &&
+        relY <= offsetY + renderH;
+
+      if (!insideImg) {
+        loupeEl.classList.remove('is-active');
+        return;
+      }
+
+      const imgX = relX - offsetX;
+      const imgY = relY - offsetY;
+      const bgW = renderW * ZOOM;
+      const bgH = renderH * ZOOM;
+      const bgPosX = -(imgX * ZOOM - LOUPE_HALF);
+      const bgPosY = -(imgY * ZOOM - LOUPE_HALF);
+
+      loupeEl.style.left = `${relX.toFixed(1)}px`;
+      loupeEl.style.top = `${relY.toFixed(1)}px`;
+      loupeEl.style.backgroundSize = `${bgW.toFixed(1)}px ${bgH.toFixed(1)}px`;
+      loupeEl.style.backgroundPosition = `${bgPosX.toFixed(1)}px ${bgPosY.toFixed(1)}px`;
+      loupeEl.classList.add('is-active');
     });
-    matteEl.addEventListener('pointerleave', () => {
-      matteEl.style.transform = '';
+
+    vitrineEl.addEventListener('pointerleave', () => {
+      loupeEl.classList.remove('is-active');
     });
   }
 

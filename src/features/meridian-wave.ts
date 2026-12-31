@@ -9,7 +9,7 @@ import {
   type MeridianZone,
 } from '../core/meridians.ts';
 import type { ObservatoryAudioEngine } from '../engine/audio.ts';
-import { renderMeridianMapSvg } from '../scenes/meridian-map.ts';
+import { ObservatoryGlobe } from '../engine/globe-canvas.ts';
 
 function formatUtcTimestamp(utcMs: number): string {
   const d = new Date(utcMs);
@@ -29,12 +29,13 @@ function formatCountdownShort(ms: number): string {
 }
 
 export function initMeridianWaveFeature(audio: ObservatoryAudioEngine): void {
-  const mapMount = document.getElementById('meridian-map-mount');
+  const globeCanvas = document.getElementById('meridian-globe-canvas') as HTMLCanvasElement | null;
   const cityEl = document.getElementById('meridian-city');
   const regionEl = document.getElementById('meridian-region');
   const langEl = document.getElementById('meridian-lang');
   const greetingEl = document.getElementById('meridian-greeting');
   const countEl = document.getElementById('meridian-count');
+  const barFillEl = document.getElementById('meridian-bar-fill');
   const nextEl = document.getElementById('meridian-next');
   const utcReadoutEl = document.getElementById('meridian-utc-readout');
   const scrubber = document.getElementById('meridian-scrubber') as HTMLInputElement | null;
@@ -42,11 +43,11 @@ export function initMeridianWaveFeature(audio: ObservatoryAudioEngine): void {
   const liveBtn = document.getElementById('meridian-live-btn');
   const presetsMount = document.getElementById('meridian-presets');
 
-  if (!mapMount || !scrubber) {
+  if (!globeCanvas || !scrubber) {
     return;
   }
 
-  let scrubberHours = 14; // Default view: Exact Prime Meridian UTC 00:00 crossing
+  let scrubberHours = 14; // Prime Meridian 2027-01-01 00:00 UTC default showcase
   let liveMode = false;
   let sweeping = false;
   let selectedZoneId: string | null = 'utc+0000';
@@ -54,16 +55,14 @@ export function initMeridianWaveFeature(audio: ObservatoryAudioEngine): void {
   let sweepRaf: number | null = null;
   let lastFrameMs = 0;
 
-  const renderWave = (utcMs: number, pingOnChange = false): void => {
+  let globe: ObservatoryGlobe | null = null;
+
+  const renderWave = (utcMs: number, pingOnChange = false, slewCamera = true): void => {
     const state = computeMidnightWaveState(utcMs);
     const displayZone: MeridianZone =
       MERIDIAN_ZONES.find((z) => z.id === selectedZoneId) ?? state.activeZone ?? MERIDIAN_ZONES[0]!;
 
-    mapMount.innerHTML = renderMeridianMapSvg(
-      state.entries,
-      state.midnightLongitudeDeg,
-      displayZone.id,
-    );
+    globe?.setState(state.entries, state.midnightLongitudeDeg, displayZone.id, slewCamera);
 
     if (utcReadoutEl) {
       utcReadoutEl.textContent = liveMode
@@ -84,7 +83,11 @@ export function initMeridianWaveFeature(audio: ObservatoryAudioEngine): void {
       greetingEl.textContent = displayZone.greeting;
     }
     if (countEl) {
-      countEl.textContent = `${state.arrivedCount} / ${state.totalOffsets} offsets in 2027`;
+      countEl.textContent = `${state.arrivedCount} / ${state.totalOffsets} offsets`;
+    }
+    if (barFillEl) {
+      const pct = Math.round((state.arrivedCount / state.totalOffsets) * 100);
+      barFillEl.style.width = `${pct}%`;
     }
     if (nextEl) {
       if (state.nextZone) {
@@ -100,6 +103,7 @@ export function initMeridianWaveFeature(audio: ObservatoryAudioEngine): void {
       const idx = MERIDIAN_ZONES.findIndex((z) => z.id === state.activeZone?.id);
       const normX = (state.activeZone.lon + 180) / 360;
       audio.playCarillonNote(idx, normX);
+      globe?.setState(state.entries, state.midnightLongitudeDeg, selectedZoneId, true);
     }
   };
 
@@ -115,6 +119,26 @@ export function initMeridianWaveFeature(audio: ObservatoryAudioEngine): void {
     }
   };
 
+  const focusZoneById = (zoneId: string): void => {
+    const zone = MERIDIAN_ZONES.find((z) => z.id === zoneId);
+    if (!zone) return;
+    stopSweep();
+    liveMode = false;
+    liveBtn?.setAttribute('aria-pressed', 'false');
+    selectedZoneId = zone.id;
+    lastPingedZoneId = zone.id;
+    const zoneUtc = getZoneMidnightUtcMs(zone);
+    scrubberHours = utcMsToScrubberHours(zoneUtc);
+    scrubber.value = scrubberHours.toFixed(2);
+    renderWave(zoneUtc, false, true);
+    const idx = MERIDIAN_ZONES.indexOf(zone);
+    audio.playCarillonNote(idx, (zone.lon + 180) / 360);
+  };
+
+  globe = new ObservatoryGlobe(globeCanvas, {
+    onSelectZone: (zoneId) => focusZoneById(zoneId),
+  });
+
   const startSweep = (): void => {
     liveMode = false;
     liveBtn?.setAttribute('aria-pressed', 'false');
@@ -129,66 +153,23 @@ export function initMeridianWaveFeature(audio: ObservatoryAudioEngine): void {
     lastFrameMs = performance.now();
 
     const step = (now: number): void => {
-      if (!sweeping) {
-        return;
-      }
+      if (!sweeping) return;
       const dt = Math.min(0.05, (now - lastFrameMs) / 1000);
       lastFrameMs = now;
-      scrubberHours += dt * 1.65; // ~16 seconds for the complete 26-hour planetary sweep
+      scrubberHours += dt * 1.5;
       if (scrubberHours >= WAVE_DURATION_HOURS) {
         scrubberHours = WAVE_DURATION_HOURS;
         scrubber.value = scrubberHours.toFixed(2);
-        renderWave(scrubberHoursToUtcMs(scrubberHours), true);
+        renderWave(scrubberHoursToUtcMs(scrubberHours), true, true);
         stopSweep();
         return;
       }
       scrubber.value = scrubberHours.toFixed(2);
-      renderWave(scrubberHoursToUtcMs(scrubberHours), true);
+      renderWave(scrubberHoursToUtcMs(scrubberHours), true, true);
       sweepRaf = requestAnimationFrame(step);
     };
     sweepRaf = requestAnimationFrame(step);
   };
-
-  // Delegated click & keyboard focus on any of the 38 SVG meridian beacons
-  const focusZoneById = (zoneId: string): void => {
-    const zone = MERIDIAN_ZONES.find((z) => z.id === zoneId);
-    if (!zone) {
-      return;
-    }
-    stopSweep();
-    liveMode = false;
-    liveBtn?.setAttribute('aria-pressed', 'false');
-    selectedZoneId = zone.id;
-    lastPingedZoneId = zone.id;
-    const zoneUtc = getZoneMidnightUtcMs(zone);
-    scrubberHours = utcMsToScrubberHours(zoneUtc);
-    scrubber.value = scrubberHours.toFixed(2);
-    renderWave(zoneUtc, false);
-    const idx = MERIDIAN_ZONES.indexOf(zone);
-    audio.playCarillonNote(idx, (zone.lon + 180) / 360);
-  };
-
-  mapMount.addEventListener('click', (event) => {
-    const target = event.target as Element | null;
-    const beacon = target?.closest<SVGGElement>('[data-zone-id]');
-    const zoneId = beacon?.dataset.zoneId;
-    if (zoneId) {
-      focusZoneById(zoneId);
-    }
-  });
-
-  mapMount.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' && event.key !== ' ') {
-      return;
-    }
-    const target = event.target as Element | null;
-    const beacon = target?.closest<SVGGElement>('[data-zone-id]');
-    const zoneId = beacon?.dataset.zoneId;
-    if (zoneId) {
-      event.preventDefault();
-      focusZoneById(zoneId);
-    }
-  });
 
   scrubber.addEventListener('input', () => {
     stopSweep();
@@ -198,15 +179,12 @@ export function initMeridianWaveFeature(audio: ObservatoryAudioEngine): void {
     const utcMs = scrubberHoursToUtcMs(scrubberHours);
     const state = computeMidnightWaveState(utcMs);
     selectedZoneId = state.activeZone?.id ?? MERIDIAN_ZONES[0]?.id ?? null;
-    renderWave(utcMs, false);
+    renderWave(utcMs, false, true);
   });
 
   playBtn?.addEventListener('click', () => {
-    if (sweeping) {
-      stopSweep();
-    } else {
-      startSweep();
-    }
+    if (sweeping) stopSweep();
+    else startSweep();
   });
 
   liveBtn?.addEventListener('click', () => {
@@ -219,13 +197,12 @@ export function initMeridianWaveFeature(audio: ObservatoryAudioEngine): void {
       scrubber.value = scrubberHours.toFixed(2);
       const state = computeMidnightWaveState(nowUtc);
       selectedZoneId = state.activeZone?.id ?? state.nextZone?.id ?? null;
-      renderWave(nowUtc, false);
+      renderWave(nowUtc, false, true);
     } else {
-      renderWave(scrubberHoursToUtcMs(scrubberHours), false);
+      renderWave(scrubberHoursToUtcMs(scrubberHours), false, true);
     }
   });
 
-  // Quick-jump chips for 12 iconic worldwide meridians
   if (presetsMount) {
     const landmarkIds = [
       'utc+1400',
@@ -254,15 +231,14 @@ export function initMeridianWaveFeature(audio: ObservatoryAudioEngine): void {
     }
   }
 
-  // Periodic update when synced to Live Earth
   window.setInterval(() => {
     if (liveMode) {
       const nowUtc = Date.now();
       scrubberHours = utcMsToScrubberHours(nowUtc);
       scrubber.value = scrubberHours.toFixed(2);
-      renderWave(nowUtc, true);
+      renderWave(nowUtc, true, false);
     }
   }, 1500);
 
-  renderWave(scrubberHoursToUtcMs(scrubberHours), false);
+  renderWave(scrubberHoursToUtcMs(scrubberHours), false, true);
 }

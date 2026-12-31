@@ -2,21 +2,53 @@ import gsap from 'gsap';
 import { CARILLON_SCALE } from '../core/audio-math.ts';
 import { padTwo } from '../core/calendar.ts';
 import type { ObservatoryAudioEngine } from '../engine/audio.ts';
+import { CymaticsBackdrop } from '../engine/cymatics-canvas.ts';
 import { renderBronzeBellSvg } from '../scenes/bronze-bell.ts';
 
 type SequencerPreset = 'westminster' | 'kyoto' | 'observatory';
 
 interface VoiceSpec {
   readonly label: string;
-  readonly trigger: (audio: ObservatoryAudioEngine, stepIndex: number) => void;
+  readonly trigger: (
+    audio: ObservatoryAudioEngine,
+    cymatics: CymaticsBackdrop | null,
+    stepIndex: number,
+  ) => void;
 }
 
 const VOICES: readonly VoiceSpec[] = [
-  { label: 'Great Bell', trigger: (audio) => audio.strikeBronzeBell(146.83) },
-  { label: 'Chime F#5', trigger: (audio, s) => audio.playCarillonNote(7, s / 11) },
-  { label: 'Chime D5', trigger: (audio, s) => audio.playCarillonNote(5, s / 11) },
-  { label: 'Chime A4', trigger: (audio, s) => audio.playCarillonNote(3, s / 11) },
-  { label: 'Escapement', trigger: (audio, s) => audio.playEscapementTick(s % 2 === 1) },
+  {
+    label: 'Great Bell',
+    trigger: (audio, cymatics) => {
+      audio.strikeBronzeBell(146.83);
+      cymatics?.pulseBell();
+    },
+  },
+  {
+    label: 'Chime F#5',
+    trigger: (audio, cymatics, s) => {
+      audio.playCarillonNote(7, s / 11);
+      cymatics?.pulseChime(s / 11, 7);
+    },
+  },
+  {
+    label: 'Chime D5',
+    trigger: (audio, cymatics, s) => {
+      audio.playCarillonNote(5, s / 11);
+      cymatics?.pulseChime(s / 11, 5);
+    },
+  },
+  {
+    label: 'Chime A4',
+    trigger: (audio, cymatics, s) => {
+      audio.playCarillonNote(3, s / 11);
+      cymatics?.pulseChime(s / 11, 3);
+    },
+  },
+  {
+    label: 'Escapement',
+    trigger: (audio, _cymatics, s) => audio.playEscapementTick(s % 2 === 1),
+  },
 ];
 
 const PRESETS: Record<SequencerPreset, readonly (readonly number[])[]> = {
@@ -56,6 +88,9 @@ export function initBellInstrumentFeature({
   if (bellMount) {
     bellMount.innerHTML = renderBronzeBellSvg();
   }
+
+  const cymaticsCanvas = document.getElementById('cymatics-canvas') as HTMLCanvasElement | null;
+  const cymatics = cymaticsCanvas ? new CymaticsBackdrop(cymaticsCanvas) : null;
 
   const strikeBtn = document.getElementById('bell-strike-btn');
   const strikeCta = document.getElementById('bell-strike-cta');
@@ -110,6 +145,7 @@ export function initBellInstrumentFeature({
       tollCountEl.textContent = `${padTwo(tollCount)} / 12`;
     }
     animateBellStrike();
+    cymatics?.pulseBell();
     if (fromUserGesture) {
       void ensureAudioEnabled().then(() => audio.strikeBronzeBell(146.83));
     } else {
@@ -117,14 +153,9 @@ export function initBellInstrumentFeature({
     }
   };
 
-  strikeBtn?.addEventListener('click', () => {
-    strikeBell(true);
-  });
-  strikeCta?.addEventListener('click', () => {
-    strikeBell(true);
-  });
+  strikeBtn?.addEventListener('click', () => strikeBell(true));
+  strikeCta?.addEventListener('click', () => strikeBell(true));
 
-  // Render 12-stroke x 5-voice rhythmic matrix
   const stepButtons: HTMLButtonElement[][] = [];
   if (gridEl) {
     VOICES.forEach((voice, rowIdx) => {
@@ -206,7 +237,7 @@ export function initBellInstrumentFeature({
           if (rowIdx === 0) {
             strikeBell(false);
           } else {
-            voice.trigger(audio, currentStep);
+            voice.trigger(audio, cymatics, currentStep);
           }
         }
       });
@@ -218,17 +249,12 @@ export function initBellInstrumentFeature({
   };
 
   playBtn?.addEventListener('click', () => {
-    if (playing) {
-      stopSequencer();
-    } else {
-      startSequencer();
-    }
+    if (playing) stopSequencer();
+    else startSequencer();
   });
 
   clearBtn?.addEventListener('click', () => {
-    for (const row of pattern) {
-      row.fill(false);
-    }
+    for (const row of pattern) row.fill(false);
     syncGridVisuals();
   });
 
@@ -239,9 +265,7 @@ export function initBellInstrumentFeature({
     const source = PRESETS[presetName];
     source.forEach((row, r) => {
       row.forEach((val, c) => {
-        if (pattern[r]) {
-          pattern[r]![c] = val === 1;
-        }
+        if (pattern[r]) pattern[r]![c] = val === 1;
       });
     });
     presetGroup
@@ -250,21 +274,22 @@ export function initBellInstrumentFeature({
     syncGridVisuals();
   });
 
-  // Render 8-key harmonic chime row (A S D F G H J K)
   const keyButtons = new Map<string, HTMLButtonElement>();
   const playKeyIndex = (idx: number): void => {
     const note = CARILLON_SCALE[idx];
     if (!note) return;
+    const normX = idx / (CARILLON_SCALE.length - 1);
     if (activeNoteEl) {
       activeNoteEl.textContent = `${note.label} · ${note.frequencyHz.toFixed(1)} HZ`;
     }
+    cymatics?.pulseChime(normX, idx);
     const btn = keyButtons.get(note.key);
     if (btn) {
       btn.classList.add('is-struck');
       window.setTimeout(() => btn.classList.remove('is-struck'), 180);
     }
     void ensureAudioEnabled().then(() => {
-      audio.playCarillonNote(idx, idx / (CARILLON_SCALE.length - 1));
+      audio.playCarillonNote(idx, normX);
     });
   };
 
@@ -278,15 +303,12 @@ export function initBellInstrumentFeature({
       const label = document.createElement('span');
       label.textContent = note.label;
       btn.append(kbd, label);
-      btn.addEventListener('click', () => {
-        playKeyIndex(idx);
-      });
+      btn.addEventListener('click', () => playKeyIndex(idx));
       keyButtons.set(note.key, btn);
       chimeKeysEl.appendChild(btn);
     });
   }
 
-  // Global keyboard improvisation (strictly ignores form inputs/textareas)
   window.addEventListener('keydown', (event) => {
     const active = document.activeElement;
     if (
@@ -295,9 +317,7 @@ export function initBellInstrumentFeature({
     ) {
       return;
     }
-    if (event.metaKey || event.ctrlKey || event.altKey) {
-      return;
-    }
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
 
     const key = event.key.toLowerCase();
     const noteIdx = CARILLON_SCALE.findIndex((n) => n.key === key);
