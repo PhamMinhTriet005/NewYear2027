@@ -42,6 +42,7 @@ export interface SparkParticle {
   gravity: number;
   radius: number;
   color: string;
+  tailColor: string;
   strobeSpeed: number;
   strobePhase: number;
   canSplit: boolean;
@@ -56,6 +57,17 @@ export interface SkyFlash {
   age: number;
   readonly maxAge: number;
   readonly radius: number;
+}
+
+export interface SmokeCloud {
+  x: number;
+  y: number;
+  readonly vx: number;
+  readonly vy: number;
+  radius: number;
+  readonly color: string;
+  age: number;
+  readonly maxAge: number;
 }
 
 export interface FloatingWish {
@@ -76,19 +88,20 @@ export interface DetonationEvent {
 }
 
 export const MINERAL_PALETTES: Record<ShellPalette, readonly string[]> = {
-  gold: ['#fff5dc', '#f4d58d', '#d4af5a', '#e3a54c'],
-  vermilion: ['#fff1de', '#f28c6b', '#d44937', '#e8be6f'],
-  azure: ['#f5f9ff', '#b4d5f5', '#7eaad9', '#e4c47d'],
+  gold: ['#fff6e0', '#f4d58d', '#d4af5a', '#df8c4e'],
+  vermilion: ['#fff1de', '#f59c78', '#d44937', '#e8be6f'],
+  azure: ['#f5faff', '#b4d8f8', '#74a5d8', '#e4c47d'],
   silver: ['#ffffff', '#e6edf6', '#b7c6db', '#f3d99d'],
 };
 
-export const MAX_PARTICLES = 2400;
-const TRAIL_LENGTH = 8;
+export const MAX_PARTICLES = 2600;
+const TRAIL_LENGTH = 9;
 
 export class PyrotechnicsWorld {
   public readonly rockets: Rocket[] = [];
   public readonly particles: SparkParticle[] = [];
   public readonly flashes: SkyFlash[] = [];
+  public readonly smoke: SmokeCloud[] = [];
   public readonly wishes: FloatingWish[] = [];
   private rng: () => number;
   private windPhase = 0;
@@ -99,7 +112,7 @@ export class PyrotechnicsWorld {
 
   public launchShell(req: LaunchRequest): void {
     const colors = MINERAL_PALETTES[req.palette];
-    const flightDuration = 0.62 + this.rng() * 0.28;
+    const flightDuration = 0.6 + this.rng() * 0.28;
     const gravity = 240;
     const vx = (req.targetX - req.startX) / flightDuration;
     const vy =
@@ -115,7 +128,7 @@ export class PyrotechnicsWorld {
       maxAge: flightDuration,
       shellType: req.shellType,
       palette: req.palette,
-      color: colors[0] ?? '#fff5dc',
+      color: colors[0] ?? '#fff6e0',
       wish: req.wish?.trim() ? req.wish.trim().slice(0, 68) : undefined,
       trail: [{ x: req.startX, y: req.startY }],
     });
@@ -136,18 +149,34 @@ export class PyrotechnicsWorld {
       y,
       color: flashColor,
       age: 0,
-      maxAge: 0.42,
-      radius: shellType === 'kamuro' ? 170 : 135,
+      maxAge: 0.48,
+      radius: shellType === 'kamuro' ? 210 : 160,
     });
+
+    // Spawn 2 soft luminous pyrotechnic smoke clouds drifting downwind
+    if (this.smoke.length < 18) {
+      for (let s = 0; s < 2; s += 1) {
+        this.smoke.push({
+          x: x + (this.rng() - 0.5) * 32,
+          y: y + (this.rng() - 0.5) * 24,
+          vx: 8 + this.rng() * 10,
+          vy: -4 - this.rng() * 6,
+          radius: 42 + this.rng() * 28,
+          color: flashColor,
+          age: 0,
+          maxAge: 3.4 + this.rng() * 1.4,
+        });
+      }
+    }
 
     if (wish) {
       this.wishes.push({
         text: wish,
         x,
         y,
-        color: colors[0] ?? '#fff5dc',
+        color: colors[0] ?? '#fff6e0',
         age: 0,
-        maxAge: 4.5,
+        maxAge: 4.8,
       });
     }
 
@@ -156,16 +185,16 @@ export class PyrotechnicsWorld {
     const count = Math.min(recipe.count, availableSlots);
 
     for (let i = 0; i < count; i += 1) {
-      // Uniformly sample 3D unit sphere and apply weak perspective depth for true spherical volume.
       const z = this.rng() * 2 - 1;
       const phi = this.rng() * Math.PI * 2;
       const ring = Math.sqrt(Math.max(0, 1 - z * z));
       const depthScale = 1 / (1 + (z + 1) * 0.24);
-      const speedJitter = recipe.speed * (0.76 + this.rng() * 0.34);
+      const speedJitter = recipe.speed * (0.78 + this.rng() * 0.34);
 
       const vx = Math.cos(phi) * ring * speedJitter * depthScale;
       const vy = Math.sin(phi) * ring * speedJitter * depthScale;
-      const color = colors[Math.floor(this.rng() * colors.length)] ?? '#fff5dc';
+      const color = colors[Math.floor(this.rng() * (colors.length - 1))] ?? '#fff6e0';
+      const tailColor = colors[colors.length - 1] ?? color;
 
       this.particles.push({
         x,
@@ -173,11 +202,12 @@ export class PyrotechnicsWorld {
         vx,
         vy,
         age: 0,
-        maxLife: recipe.life * (0.78 + this.rng() * 0.44),
+        maxLife: recipe.life * (0.8 + this.rng() * 0.42),
         drag: recipe.drag,
         gravity: recipe.gravity,
-        radius: recipe.radius * (0.7 + depthScale * 0.55),
+        radius: recipe.radius * (0.72 + depthScale * 0.56),
         color,
+        tailColor,
         strobeSpeed: recipe.strobeSpeed > 0 ? recipe.strobeSpeed * (0.7 + this.rng() * 0.6) : 0,
         strobePhase: this.rng() * Math.PI * 2,
         canSplit: shellType === 'crossette',
@@ -186,23 +216,24 @@ export class PyrotechnicsWorld {
       });
     }
 
-    // Add bright inner pistil core for chrysanthemum shells.
+    // Contrasting incandescent pistil core + equatorial ring accent for chrysanthemum shells
     if (shellType === 'chrysanthemum') {
-      const pistilCount = Math.min(44, Math.max(0, MAX_PARTICLES - this.particles.length));
+      const pistilCount = Math.min(54, Math.max(0, MAX_PARTICLES - this.particles.length));
       for (let i = 0; i < pistilCount; i += 1) {
-        const angle = (i / Math.max(1, pistilCount)) * Math.PI * 2 + this.rng() * 0.14;
-        const speed = 78 + this.rng() * 26;
+        const angle = (i / Math.max(1, pistilCount)) * Math.PI * 2 + this.rng() * 0.12;
+        const speed = 82 + this.rng() * 28;
         this.particles.push({
           x,
           y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           age: 0,
-          maxLife: 1.05 + this.rng() * 0.35,
-          drag: 0.26,
+          maxLife: 1.12 + this.rng() * 0.34,
+          drag: 0.25,
           gravity: 96,
-          radius: 1.8,
-          color: colors[0] ?? '#fff5dc',
+          radius: 1.9,
+          color: colors[0] ?? '#fff6e0',
+          tailColor: colors[2] ?? '#d4af5a',
           strobeSpeed: 0,
           strobePhase: 0,
           canSplit: false,
@@ -214,17 +245,15 @@ export class PyrotechnicsWorld {
   }
 
   public step(rawDt: number, width: number, horizonY: number): DetonationEvent[] {
-    // Clamp delta time to survive tab switches without numerical explosion.
     const dt = Math.min(0.05, Math.max(0, rawDt));
     if (dt === 0) {
       return [];
     }
 
-    this.windPhase += dt * 0.6;
-    const windX = Math.sin(this.windPhase) * 14;
+    this.windPhase += dt * 0.55;
+    const windX = Math.sin(this.windPhase) * 15;
     const detonations: DetonationEvent[] = [];
 
-    // 1. Update ascending rockets
     for (let i = this.rockets.length - 1; i >= 0; i -= 1) {
       const rocket = this.rockets[i]!;
       rocket.age += dt;
@@ -232,7 +261,7 @@ export class PyrotechnicsWorld {
       rocket.x += rocket.vx * dt;
       rocket.y += rocket.vy * dt;
       rocket.trail.push({ x: rocket.x, y: rocket.y });
-      if (rocket.trail.length > 10) {
+      if (rocket.trail.length > 11) {
         rocket.trail.shift();
       }
 
@@ -250,7 +279,6 @@ export class PyrotechnicsWorld {
       }
     }
 
-    // 2. Update sparks & Crossette 4-way secondary splits
     const secondarySplits: SparkParticle[] = [];
     for (let i = this.particles.length - 1; i >= 0; i -= 1) {
       const p = this.particles[i]!;
@@ -260,7 +288,6 @@ export class PyrotechnicsWorld {
         continue;
       }
 
-      // Frame-rate independent exponential air drag
       const dragFactor = Math.pow(p.drag, dt);
       p.vx = p.vx * dragFactor + windX * dt * 0.35;
       p.vy = p.vy * dragFactor + p.gravity * dt;
@@ -280,19 +307,20 @@ export class PyrotechnicsWorld {
             break;
           }
           const a = baseAngle + k * (Math.PI * 0.5);
-          const subSpeed = 68 + this.rng() * 24;
+          const subSpeed = 72 + this.rng() * 24;
           secondarySplits.push({
             x: p.x,
             y: p.y,
             vx: p.vx * 0.3 + Math.cos(a) * subSpeed,
             vy: p.vy * 0.3 + Math.sin(a) * subSpeed,
             age: 0,
-            maxLife: 0.72 + this.rng() * 0.25,
+            maxLife: 0.78 + this.rng() * 0.28,
             drag: 0.22,
             gravity: 118,
-            radius: 1.5,
-            color: p.color,
-            strobeSpeed: 18,
+            radius: 1.55,
+            color: p.tailColor,
+            tailColor: p.color,
+            strobeSpeed: 20,
             strobePhase: this.rng() * Math.PI * 2,
             canSplit: false,
             hasSplit: true,
@@ -306,7 +334,6 @@ export class PyrotechnicsWorld {
       this.particles.push(sub);
     }
 
-    // 3. Decay flashes
     for (let i = this.flashes.length - 1; i >= 0; i -= 1) {
       const f = this.flashes[i]!;
       f.age += dt;
@@ -315,7 +342,17 @@ export class PyrotechnicsWorld {
       }
     }
 
-    // 4. Drift floating wish inscriptions
+    for (let i = this.smoke.length - 1; i >= 0; i -= 1) {
+      const s = this.smoke[i]!;
+      s.age += dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.radius += 12 * dt;
+      if (s.age >= s.maxAge) {
+        this.smoke.splice(i, 1);
+      }
+    }
+
     for (let i = this.wishes.length - 1; i >= 0; i -= 1) {
       const w = this.wishes[i]!;
       w.age += dt;
@@ -332,6 +369,7 @@ export class PyrotechnicsWorld {
     this.rockets.length = 0;
     this.particles.length = 0;
     this.flashes.length = 0;
+    this.smoke.length = 0;
     this.wishes.length = 0;
   }
 
@@ -347,43 +385,43 @@ export class PyrotechnicsWorld {
     switch (shellType) {
       case 'kamuro':
         return {
-          count: 195,
-          speed: 192,
-          life: 2.35,
+          count: 215,
+          speed: 204,
+          life: 2.55,
           drag: 0.19,
-          gravity: 108,
-          radius: 1.9,
-          strobeSpeed: 22,
+          gravity: 110,
+          radius: 1.95,
+          strobeSpeed: 24,
         };
       case 'willow':
         return {
-          count: 145,
-          speed: 158,
-          life: 2.85,
-          drag: 0.28,
-          gravity: 132,
-          radius: 1.75,
-          strobeSpeed: 8,
+          count: 165,
+          speed: 168,
+          life: 3.0,
+          drag: 0.27,
+          gravity: 136,
+          radius: 1.8,
+          strobeSpeed: 9,
         };
       case 'crossette':
         return {
           count: 42,
-          speed: 208,
-          life: 1.75,
+          speed: 216,
+          life: 1.78,
           drag: 0.34,
           gravity: 92,
-          radius: 2.5,
+          radius: 2.6,
           strobeSpeed: 0,
         };
       case 'chrysanthemum':
       default:
         return {
-          count: 150,
-          speed: 218,
-          life: 1.82,
+          count: 165,
+          speed: 228,
+          life: 1.92,
           drag: 0.22,
           gravity: 96,
-          radius: 2.0,
+          radius: 2.05,
           strobeSpeed: 0,
         };
     }
