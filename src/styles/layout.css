@@ -1,17 +1,17 @@
-/* Fixed Observatory Masthead */
+/* Fixed Minimal Observatory Masthead */
 .masthead {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   z-index: 100;
-  background: rgba(7, 11, 20, 0.9);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--rule-brass);
+  background: rgba(5, 8, 17, 0.78);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(206, 170, 98, 0.18);
 }
 
 .masthead-inner {
-  width: min(var(--container-max), calc(100% - 40px));
+  width: min(var(--container-max), calc(100% - 44px));
   height: var(--masthead-h);
   margin-inline: auto;
   display: flex;
@@ -25,9 +25,9 @@
   align-items: center;
   gap: 10px;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.15em;
   color: var(--flare);
   white-space: nowrap;
 }
@@ -40,10 +40,10 @@
 .masthead-nav {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 16px;
   font-family: var(--font-mono);
-  font-size: 0.65rem;
-  letter-spacing: 0.09em;
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--text-light-muted);
   white-space: nowrap;
@@ -67,50 +67,83 @@
 .scroll-progress-track {
   height: 1px;
   width: 100%;
-  background: rgba(200, 164, 93, 0.12);
+  background: rgba(206, 170, 98, 0.08);
 }
 
 .scroll-progress-bar {
   height: 100%;
   width: 0%;
   background: linear-gradient(90deg, var(--brass), var(--flare));
-  transition: width 0.08s linear;
 }
 
-/* Act Section Surfaces */
+/* Editorial Section Surfaces & Monumental Folio Watermarks */
 .act {
   position: relative;
-  padding: clamp(72px, 8vw, 118px) 0;
+  padding: clamp(84px, 9vw, 132px) 0;
+  overflow-x: clip;
 }
 
-.act--obsidian {
-  background: var(--ink-obsidian);
-  color: var(--text-light);
+.folio-watermark {
+  position: absolute;
+  top: clamp(20px, 4vw, 48px);
+  right: clamp(16px, 4vw, 56px);
+  font-family: var(--font-display);
+  font-size: clamp(7rem, 16vw, 14rem);
+  font-weight: 400;
+  font-style: italic;
+  line-height: 0.85;
+  color: rgba(206, 170, 98, 0.055);
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
 }
 
-.act--nocturne {
-  background: linear-gradient(180deg, #0b1222 0%, var(--ink-nocturne) 50%, #0b1222 100%);
-  color: var(--text-light);
-  border-top: 1px solid var(--rule-brass);
-  border-bottom: 1px solid var(--rule-brass);
+.folio-watermark--ink {
+  color: rgba(22, 23, 28, 0.05);
 }
 
-.act--lacquer {
-  background: radial-gradient(circle at 22% 30%, #172033 0%, var(--ink-lacquer) 68%);
-  color: var(--text-light);
-  border-top: 1px solid var(--rule-brass);
-  border-bottom: 1px solid var(--rule-brass);
+.act > .container {
+  position: relative;
+  z-index: 2;
 }
 
 .act--parchment {
-  background: var(--paper-parchment);
+  background:
+    radial-gradient(circle at 20% 0%, rgba(255, 250, 240, 0.72) 0%, transparent 55%),
+    var(--paper-parchment);
   color: var(--ink-editorial);
-  border-top: 1px solid var(--rule-ink);
-  border-bottom: 1px solid var(--rule-ink);
+}
+
+.act--globe {
+  background:
+    radial-gradient(circle at 64% 48%, rgba(25, 45, 82, 0.56) 0%, rgba(5, 8, 17, 0.98) 66%),
+    var(--ink-obsidian);
+  border-top: 1px solid var(--rule-brass);
+  border-bottom: 1px solid var(--rule-brass);
+}
+
+.act--belfry {
+  background:
+    radial-gradient(circle at 50% 28%, rgba(182, 132, 54, 0.16) 0%, rgba(8, 11, 19, 0.98) 58%),
+    var(--ink-belfry);
+  border-top: 1px solid var(--rule-brass);
+  border-bottom: 1px solid var(--rule-brass);
+}
+
+.act--atelier {
+  background:
+    radial-gradient(circle at 30% 34%, rgba(212, 164, 86, 0.15) 0%, rgba(12, 14, 21, 0.98) 60%),
+    var(--ink-atelier);
+  border-top: 1px solid var(--rule-brass);
+}
+
+.act--colophon {
+  background: var(--ink-obsidian);
+  border-top: 1px solid var(--rule-brass);
 }
 
 .act-header {
-  margin-bottom: clamp(32px, 4vw, 52px);
+  margin-bottom: clamp(36px, 4.5vw, 58px);
 }
 
 .act-header--split {
@@ -121,19 +154,13 @@
   flex-wrap: wrap;
 }
 
-.act-header--centered {
-  text-align: center;
-  max-width: 760px;
-  margin-inline: auto;
-}
-
 .act-title {
-  margin: 0 0 14px;
+  margin: 0 0 16px;
   font-family: var(--font-display);
-  font-size: clamp(2.2rem, 4.4vw, 3.65rem);
+  font-size: clamp(2.6rem, 5.2vw, 4.4rem);
   font-weight: 500;
-  line-height: 1.06;
-  letter-spacing: -0.01em;
+  line-height: 0.99;
+  letter-spacing: -0.015em;
   color: var(--flare);
 }
 
@@ -152,30 +179,25 @@
 
 .act-intro {
   margin: 0;
-  max-width: 60ch;
-  font-size: 1.05rem;
+  max-width: 54ch;
+  font-size: 1.06rem;
   color: var(--text-light-soft);
 }
 
 .act-intro--ink {
   color: var(--ink-muted);
-  margin-inline: auto;
 }
 
-.act-header--split .act-intro--ink {
-  margin-inline: 0;
-}
-
-/* Act I — Hero & Regulator Escapement */
+/* Act I — Full-Bleed Cinema Hero */
 .act--hero {
-  padding-top: calc(var(--masthead-h) + clamp(28px, 4vw, 52px));
-  padding-bottom: clamp(56px, 6vw, 88px);
+  padding-top: calc(var(--masthead-h) + clamp(30px, 4vw, 56px));
+  padding-bottom: clamp(44px, 5vw, 68px);
   min-height: 100svh;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: clamp(36px, 4.5vw, 56px);
-  overflow: hidden;
+  gap: clamp(38px, 5vw, 64px);
+  background: var(--ink-obsidian);
 }
 
 .hero-backdrop {
@@ -189,17 +211,25 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 22%;
-  opacity: 0.24;
-  filter: saturate(0.85) contrast(1.1);
+  object-position: center 20%;
+  opacity: 0.42;
+  filter: saturate(0.95) contrast(1.08);
+}
+
+.hero-backdrop-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 72% 42%, rgba(212, 168, 88, 0.16) 0%, transparent 48%),
+    radial-gradient(circle at 22% 30%, rgba(30, 56, 102, 0.28) 0%, transparent 56%);
 }
 
 .hero-backdrop-vignette {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 72% 36%, rgba(14, 23, 42, 0.2) 0%, rgba(7, 11, 20, 0.88) 72%),
-    linear-gradient(180deg, rgba(7, 11, 20, 0.72) 0%, rgba(7, 11, 20, 0.38) 45%, #070b14 100%);
+    radial-gradient(ellipse at 65% 38%, rgba(5, 8, 17, 0.16) 0%, rgba(5, 8, 17, 0.86) 76%),
+    linear-gradient(180deg, rgba(5, 8, 17, 0.62) 0%, rgba(5, 8, 17, 0.22) 44%, #050811 100%);
 }
 
 .hero-sky-canvas {
@@ -209,26 +239,59 @@
   height: 100%;
 }
 
-.hero-grid,
-.ephemeris-band {
-  position: relative;
-  z-index: 2;
+.hero-registration {
+  position: absolute;
+  inset: calc(var(--masthead-h) + 16px) 22px 22px;
+  pointer-events: none;
+  z-index: 1;
 }
 
-.hero-grid {
+.reg-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: rgba(206, 170, 98, 0.42);
+  border-style: solid;
+}
+
+.reg-corner--tl {
+  top: 0;
+  left: 0;
+  border-width: 1px 0 0 1px;
+}
+
+.reg-corner--tr {
+  top: 0;
+  right: 0;
+  border-width: 1px 1px 0 0;
+}
+
+.reg-corner--bl {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 1px 1px;
+}
+
+.reg-corner--br {
+  bottom: 0;
+  right: 0;
+  border-width: 0 1px 1px 0;
+}
+
+.hero-stage {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+  grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
   align-items: center;
-  gap: clamp(28px, 4vw, 56px);
+  gap: clamp(32px, 5vw, 72px);
 }
 
 .hero-title {
-  margin: 0 0 16px;
+  margin: 0 0 18px;
   font-family: var(--font-display);
-  font-size: clamp(3rem, 6.2vw, 5.4rem);
+  font-size: clamp(3.6rem, 7.6vw, 6.7rem);
   font-weight: 500;
-  line-height: 0.96;
-  letter-spacing: -0.015em;
+  line-height: 0.92;
+  letter-spacing: -0.02em;
   color: var(--flare);
 }
 
@@ -238,43 +301,63 @@
 }
 
 .hero-lead {
-  margin: 0 0 24px;
-  max-width: 52ch;
-  font-size: 1.06rem;
+  margin: 0 0 30px;
+  max-width: 50ch;
+  font-size: 1.08rem;
   color: var(--text-light-soft);
 }
 
-/* Act III Pyrotechnic Archive Grid */
-.pyro-archive-grid {
+/* Act II — 3D Observatory Globe Layout */
+.globe-layout {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
+  grid-template-columns: minmax(0, 0.88fr) minmax(320px, 1.12fr);
+  align-items: center;
+  gap: clamp(28px, 4vw, 56px);
 }
 
-/* Act V Carillon Grid */
-.carillon-grid {
+/* Act III-A — Asymmetric Folio Header & Spread */
+.folio-intro-grid {
   display: grid;
-  grid-template-columns: minmax(280px, 0.78fr) minmax(0, 1.22fr);
-  gap: clamp(24px, 4vw, 48px);
-  align-items: start;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: end;
+  gap: clamp(24px, 4vw, 56px);
+  margin-bottom: clamp(44px, 5.5vw, 72px);
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--rule-ink);
 }
 
-/* Act VI Dispatch Studio */
-.dispatch-studio {
+/* Act III-B — 100vw Full-Bleed Fireworks Horizon */
+.act--theater-fullbleed {
+  padding: 0;
+  background: #03060d;
+  border-top: 1px solid var(--rule-brass);
+  border-bottom: 1px solid var(--rule-brass);
+}
+
+/* Act IV — Museum Vitrine Layout */
+.vitrine-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.76fr);
+  gap: clamp(26px, 4vw, 52px);
+  align-items: center;
+}
+
+/* Act VI — Midnight Letterpress Desk */
+.atelier-desk {
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-  gap: clamp(28px, 4vw, 48px);
-  align-items: start;
+  gap: clamp(32px, 5vw, 64px);
+  align-items: center;
 }
 
-/* Responsive Breakpoints */
-.hero-grid > *,
-.carillon-grid > *,
-.dispatch-studio > *,
-.ephemeris-card > *,
-.meridian-telemetry > *,
-.cabinet-viewer > *,
-.constellation-panel > * {
+/* Prevent Grid Min-Content Blowout on Mobile */
+.hero-stage > *,
+.globe-layout > *,
+.folio-intro-grid > *,
+.vitrine-layout > *,
+.atelier-desk > *,
+.ephemeris-spread > *,
+.constellation-plate > * {
   min-width: 0;
 }
 
@@ -284,15 +367,17 @@
   }
 }
 
-@media (max-width: 1080px) {
-  .hero-grid,
-  .carillon-grid,
-  .dispatch-studio {
+@media (max-width: 1020px) {
+  .hero-stage,
+  .globe-layout,
+  .folio-intro-grid,
+  .vitrine-layout,
+  .atelier-desk {
     grid-template-columns: 1fr;
   }
 
-  .pyro-archive-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .hero-registration {
+    display: none;
   }
 }
 
@@ -323,9 +408,5 @@
 
   #rehearse-nav-btn {
     display: none;
-  }
-
-  .pyro-archive-grid {
-    grid-template-columns: 1fr;
   }
 }

@@ -7,25 +7,31 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta
       name="description"
-      content="A global New Year 2027 observatory, horological chronometer, 38-meridian planetary midnight wave, interactive pyrotechnics theater, cast-bronze carillon, and wax-sealed dispatch studio."
+      content="A global New Year 2027 observatory, mechanical horological chronometer, draggable 3D 38-meridian midnight globe, full-bleed pyrotechnics theater, cast-bronze carillon, and wax-sealed letterpress studio."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
       rel="stylesheet"
     />
   </head>
   <body>
     <a class="skip-link" href="#act-overture">Skip to observatory</a>
 
+    <!-- Tactile Archival Film/Paper Grain Layer -->
+    <div class="archival-grain" aria-hidden="true"></div>
+
+    <!-- Subtle Desktop Brass Observatory Reticle Cursor -->
+    <div class="brass-cursor" id="brass-cursor" aria-hidden="true"></div>
+
     <!-- Fixed Observatory Masthead -->
     <header class="masthead" id="masthead">
       <div class="masthead-inner">
         <a class="masthead-brand" href="#act-overture" aria-label="The Meridian of 2027 Home">
-          <svg class="brand-reticle" viewBox="0 0 28 28" width="24" height="24" aria-hidden="true">
-            <circle cx="14" cy="14" r="11" fill="none" stroke="currentColor" stroke-width="1" />
-            <circle cx="14" cy="14" r="2.2" fill="currentColor" />
+          <svg class="brand-reticle" viewBox="0 0 28 28" width="22" height="22" aria-hidden="true">
+            <circle cx="14" cy="14" r="10.5" fill="none" stroke="currentColor" stroke-width="1" />
+            <circle cx="14" cy="14" r="2" fill="currentColor" />
             <line x1="14" y1="1" x2="14" y2="7" stroke="currentColor" stroke-width="1" />
             <line x1="14" y1="21" x2="14" y2="27" stroke="currentColor" stroke-width="1" />
             <line x1="1" y1="14" x2="7" y2="14" stroke="currentColor" stroke-width="1" />
@@ -36,8 +42,8 @@
 
         <nav class="masthead-nav" aria-label="Observatory Acts">
           <a href="#act-overture">I. Chronometer</a>
-          <a href="#act-meridians">II. 38 Meridians</a>
-          <a href="#act-pyrotechnics">III. Pyrotechnics</a>
+          <a href="#act-meridians">II. 3D Globe</a>
+          <a href="#act-pyrotechnics">III. Fire Over Water</a>
           <a href="#act-observatory">IV. Atlas</a>
           <a href="#act-carillon">V. Carillon</a>
           <a href="#act-dispatch">VI. Dispatch</a>
@@ -72,8 +78,8 @@
     </header>
 
     <main id="app">
-      <!-- ACT I — NOCTURNAL OVERTURE & MECHANICAL ESCAPEMENT CHRONOMETER -->
-      <section class="act act--obsidian act--hero" id="act-overture" aria-labelledby="hero-title">
+      <!-- ACT I — FULL-BLEED CINEMA OVERTURE & FLOATING REGULATOR ESCAPEMENT -->
+      <section class="act act--hero" id="act-overture" aria-labelledby="hero-title">
         <div class="hero-backdrop" aria-hidden="true">
           <img
             src="./assets/plates/whistler-falling-rocket.jpg"
@@ -81,22 +87,32 @@
             class="hero-backdrop-img"
             loading="eager"
           />
+          <div class="hero-backdrop-glow"></div>
           <div class="hero-backdrop-vignette"></div>
           <canvas id="hero-sky-canvas" class="hero-sky-canvas"></canvas>
         </div>
 
-        <div class="container hero-grid">
+        <!-- Subtle Observatory Corner Registration Marks -->
+        <div class="hero-registration" aria-hidden="true">
+          <span class="reg-corner reg-corner--tl"></span>
+          <span class="reg-corner reg-corner--tr"></span>
+          <span class="reg-corner reg-corner--bl"></span>
+          <span class="reg-corner reg-corner--br"></span>
+        </div>
+
+        <div class="container hero-stage">
           <div class="hero-editorial">
-            <p class="eyebrow">OBSERVATORY ALMANAC · JANUARY 1, 2027</p>
+            <p class="eyebrow">OBSERVATORY ALMANAC · JANUARY 1, 2027 · SIRIUS MERIDIAN</p>
             <h1 class="hero-title" id="hero-title">The Meridian<br /><em>of 2027</em></h1>
             <p class="hero-lead">
-              A planetary chronicle of zero hour: thirty-eight time zones sweeping westward beneath
-              Sirius, four centuries of fire over water, and a mechanical chronometer wound for the
-              turn of the year.
+              Zero hour sweeps westward across thirty-eight meridians beneath Sirius, uniting four
+              centuries of fire over water with a mechanical chronometer wound for the turn of the
+              year.
             </p>
 
-            <div class="chronometer-panel" aria-live="polite">
-              <div class="chronometer-meta">
+            <!-- Borderless Open Horological Chronometer -->
+            <div class="chronometer-open" aria-live="polite">
+              <div class="chronometer-topline">
                 <span class="mono-label" id="countdown-status-label">TIME TO LOCAL MIDNIGHT</span>
                 <span class="year-aperture" id="year-aperture" aria-label="Active calendar year">
                   <span class="year-aperture-label">YEAR</span>
@@ -109,17 +125,17 @@
                   <span class="digit-value" id="cd-days">00</span>
                   <span class="digit-unit">DAYS</span>
                 </div>
-                <span class="digit-sep" aria-hidden="true">:</span>
+                <span class="digit-rule" aria-hidden="true"></span>
                 <div class="digit-cell">
                   <span class="digit-value" id="cd-hours">00</span>
                   <span class="digit-unit">HOURS</span>
                 </div>
-                <span class="digit-sep" aria-hidden="true">:</span>
+                <span class="digit-rule" aria-hidden="true"></span>
                 <div class="digit-cell">
                   <span class="digit-value" id="cd-minutes">00</span>
                   <span class="digit-unit">MIN</span>
                 </div>
-                <span class="digit-sep" aria-hidden="true">:</span>
+                <span class="digit-rule" aria-hidden="true"></span>
                 <div class="digit-cell">
                   <span class="digit-value" id="cd-seconds">00</span>
                   <span class="digit-unit">SEC</span>
@@ -130,110 +146,141 @@
                 <button type="button" class="btn-brass" id="rehearse-hero-btn">
                   Rehearse Midnight (T-10s)
                 </button>
-                <button type="button" class="btn-ghost" id="hero-salvo-btn">
+                <button type="button" class="btn-line" id="hero-salvo-btn">
                   Launch Hero Salvo
                 </button>
               </div>
               <p class="chronometer-footnote" id="countdown-footnote">
-                Escapement calibrated to local civil time. Rehearsal winds the jumper spring to
+                Escapement calibrated to live civil time. Rehearsal winds the jumper spring to
                 23:59:50 on demand.
               </p>
             </div>
           </div>
 
+          <!-- Floating Unboxed Regulator Escapement & Scroll-Linked Orbital Halo -->
           <div class="hero-instrument">
-            <div class="instrument-frame">
-              <div id="escapement-mount" class="escapement-mount"></div>
-              <div class="instrument-caption">
-                <span>REGULATOR CALIBRE MMXXVII</span>
-                <span id="spring-tension-readout">JUMPER TENSION · 0%</span>
-              </div>
+            <div class="astrolabe-halo" id="astrolabe-halo" aria-hidden="true">
+              <svg viewBox="0 0 540 540">
+                <circle
+                  cx="270"
+                  cy="270"
+                  r="258"
+                  fill="none"
+                  stroke="rgba(200,164,93,0.18)"
+                  stroke-width="0.9"
+                  stroke-dasharray="3 8"
+                />
+                <circle
+                  cx="270"
+                  cy="270"
+                  r="238"
+                  fill="none"
+                  stroke="rgba(200,164,93,0.12)"
+                  stroke-width="0.8"
+                />
+                <line x1="270" y1="2" x2="270" y2="28" stroke="rgba(228,196,125,0.45)" />
+                <line x1="270" y1="512" x2="270" y2="538" stroke="rgba(228,196,125,0.45)" />
+                <line x1="2" y1="270" x2="28" y2="270" stroke="rgba(228,196,125,0.45)" />
+                <line x1="512" y1="270" x2="538" y2="270" stroke="rgba(228,196,125,0.45)" />
+              </svg>
+            </div>
+            <div id="escapement-mount" class="escapement-mount"></div>
+            <div class="instrument-readout">
+              <span>REGULATOR CALIBRE MMXXVII</span>
+              <span id="spring-tension-readout">JUMPER TENSION · 0%</span>
             </div>
           </div>
         </div>
 
-        <!-- Early-2027 Celestial Ephemeris Ribbon -->
-        <div class="container ephemeris-band">
-          <div class="ephemeris-header">
-            <div>
-              <p class="eyebrow">CELESTIAL EPHEMERIS · DEC 31 – JAN 07</p>
-              <h2 class="section-subtitle-sm">The Real Sky Opening 2027</h2>
-            </div>
+        <!-- Borderless Floor Ephemeris Ledger -->
+        <div class="container ephemeris-ledger">
+          <div class="ephemeris-bar">
+            <span class="eyebrow">EARLY-2027 SKY LEDGER · DEC 31 – JAN 07</span>
             <div class="ephemeris-tabs" id="ephemeris-tabs" role="tablist"></div>
           </div>
 
-          <div class="ephemeris-card">
+          <div class="ephemeris-spread">
             <div class="ephemeris-diagram" id="ephemeris-svg-mount"></div>
             <div class="ephemeris-copy">
               <div class="ephemeris-meta-row">
                 <span class="mono-tag" id="eph-date">DEC 31 · 23:59</span>
                 <span class="mono-tag mono-tag--muted" id="eph-utc">LOCAL SOLAR MIDNIGHT</span>
               </div>
-              <h3 class="ephemeris-title" id="eph-title">Culmination of Sirius</h3>
+              <h2 class="ephemeris-title" id="eph-title">Culmination of Sirius</h2>
               <p class="ephemeris-sub" id="eph-subtitle"></p>
               <p class="ephemeris-summary" id="eph-summary"></p>
-              <div class="ephemeris-coords">
-                <span id="eph-coord"></span>
-                <span id="eph-moon"></span>
-              </div>
+            </div>
+            <div class="ephemeris-telemetry-col">
+              <span class="mono-label">CELESTIAL COORDINATE</span>
+              <p class="ephemeris-coord-val" id="eph-coord"></p>
+              <span class="mono-label">LUNAR PHASE</span>
+              <p class="ephemeris-coord-val" id="eph-moon"></p>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ACT II — 26-HOUR PLANETARY MIDNIGHT WAVE (38 UTC OFFSETS) -->
-      <section class="act act--nocturne" id="act-meridians" aria-labelledby="meridians-title">
+      <!-- ACT II — DRAGGABLE 3D OBSERVATORY GLOBE & 38-MERIDIAN MIDNIGHT WAVE -->
+      <section class="act act--globe" id="act-meridians" aria-labelledby="meridians-title">
+        <span class="folio-watermark" aria-hidden="true">II</span>
         <div class="container">
-          <div class="act-header act-header--split">
-            <div>
-              <p class="eyebrow">ACT II · THE 26-HOUR PLANETARY CROSSING</p>
-              <h2 class="act-title" id="meridians-title">
-                Thirty-Eight Meridians<br /><em>Entering 2027</em>
-              </h2>
+          <div class="globe-layout">
+            <div class="globe-editorial">
+              <p class="eyebrow">ACT II · 26-HOUR PLANETARY CROSSING</p>
+              <h2 class="act-title" id="meridians-title">Thirty-Eight<br /><em>Meridians</em></h2>
               <p class="act-intro">
-                New Year does not strike Earth all at once. It unfolds as a twenty-six-hour westward
-                wave from Kiritimati in the Line Islands (UTC+14:00) to Baker Island in the central
-                Pacific (UTC-12:00), carrying local salutations across every longitude.
+                New Year sweeps westward across Earth over twenty-six hours — igniting first in
+                Kiritimati (UTC+14:00) and closing over Baker Island (UTC-12:00). Spin the globe or
+                scrub the wave to follow zero hour around the planet.
               </p>
+
+              <div class="meridian-ledger">
+                <div class="meridian-ledger-row">
+                  <span class="mono-label">ACTIVE CROSSING</span>
+                  <h3 class="meridian-city" id="meridian-city">London &amp; Accra (UTC+00:00)</h3>
+                  <p class="meridian-region" id="meridian-region">
+                    Prime Meridian · UK · Portugal · Ghana · Iceland
+                  </p>
+                </div>
+
+                <div class="meridian-ledger-row">
+                  <span class="mono-label" id="meridian-lang">ENGLISH · PORTUGUESE · TWI</span>
+                  <p class="meridian-greeting" id="meridian-greeting">
+                    Happy New Year · Feliz Ano Novo · Afe Hyia Pa
+                  </p>
+                </div>
+
+                <div class="meridian-ledger-row meridian-ledger-row--progress">
+                  <div class="meridian-count-line">
+                    <span class="mono-label">PLANETARY ARRIVAL</span>
+                    <strong class="meridian-count" id="meridian-count">24 / 38 offsets</strong>
+                  </div>
+                  <div class="meridian-bar-track" aria-hidden="true">
+                    <div class="meridian-bar-fill" id="meridian-bar-fill"></div>
+                  </div>
+                  <p class="meridian-next" id="meridian-next">Next: Praia (UTC-01:00)</p>
+                </div>
+              </div>
             </div>
-            <div class="ornament-badge" aria-hidden="true">
-              <img
-                src="./assets/ornaments/compass-rose.svg"
-                alt=""
-                class="ornament-svg ornament-svg--brass"
-              />
+
+            <!-- Interactive Draggable 3D Orthographic Observatory Globe -->
+            <div class="globe-canvas-col">
+              <div class="globe-stage">
+                <canvas
+                  id="meridian-globe-canvas"
+                  class="meridian-globe-canvas"
+                  aria-label="Interactive draggable 3D Earth globe tracking the 2027 midnight wave across 38 UTC offsets"
+                ></canvas>
+                <p class="globe-hint">
+                  DRAG GLOBE TO ORBIT · CLICK ANY CITY BEACON · NATURAL EARTH 110M
+                </p>
+              </div>
             </div>
           </div>
 
-          <div class="meridian-stage">
-            <div class="meridian-map-shell">
-              <div id="meridian-map-mount" class="meridian-map-mount"></div>
-            </div>
-
-            <div class="meridian-telemetry">
-              <div class="meridian-stat-block">
-                <span class="mono-label">ACTIVE MERIDIAN CROSSING</span>
-                <h3 class="meridian-city" id="meridian-city">
-                  Prime Meridian — London &amp; Accra
-                </h3>
-                <p class="meridian-region" id="meridian-region">
-                  UTC+00:00 · UK · Portugal · Ghana · Iceland
-                </p>
-              </div>
-              <div class="meridian-greeting-block">
-                <span class="mono-label" id="meridian-lang">ENGLISH · PORTUGUESE · TWI</span>
-                <p class="meridian-greeting" id="meridian-greeting">
-                  Happy New Year · Feliz Ano Novo · Afe Hyia Pa
-                </p>
-              </div>
-              <div class="meridian-progress-block">
-                <span class="mono-label">PLANETARY ARRIVAL</span>
-                <p class="meridian-count" id="meridian-count">24 / 38 offsets in 2027</p>
-                <p class="meridian-next" id="meridian-next">Next: Praia (UTC-01:00)</p>
-              </div>
-            </div>
-
-            <div class="meridian-controls">
+          <!-- Sleek Bottom 26-Hour Wave Timeline Rail -->
+          <div class="meridian-rail">
+            <div class="meridian-rail-top">
               <div class="meridian-mode-group">
                 <button
                   type="button"
@@ -245,92 +292,95 @@
                 </button>
                 <button
                   type="button"
-                  class="btn-ghost btn-sm"
+                  class="btn-line btn-sm"
                   id="meridian-live-btn"
                   aria-pressed="false"
                 >
                   Sync Live Earth
                 </button>
               </div>
-
-              <label class="scrubber-wrap" for="meridian-scrubber">
-                <span class="mono-label" id="meridian-utc-readout">2027-01-01 00:00 UTC</span>
-                <input
-                  id="meridian-scrubber"
-                  type="range"
-                  min="0"
-                  max="26"
-                  step="0.05"
-                  value="14"
-                  aria-label="Scrub through the 26-hour New Year 2027 midnight wave"
-                />
-              </label>
-
-              <div class="meridian-presets" id="meridian-presets"></div>
+              <span class="mono-label" id="meridian-utc-readout">2027-01-01 00:00 UTC</span>
             </div>
+
+            <label class="scrubber-wrap" for="meridian-scrubber">
+              <span class="sr-only">Scrub through the 26-hour New Year 2027 midnight wave</span>
+              <input id="meridian-scrubber" type="range" min="0" max="26" step="0.05" value="14" />
+            </label>
+
+            <div class="meridian-presets" id="meridian-presets"></div>
           </div>
         </div>
       </section>
 
-      <!-- ACT III — GLOBAL PYROTECHNICS CHRONICLE & WISH-DRIVEN FIREWORKS THEATER -->
-      <section class="act act--parchment" id="act-pyrotechnics" aria-labelledby="pyro-title">
-        <div class="container">
-          <div class="act-header act-header--centered">
-            <p class="eyebrow eyebrow--ink">ACT III · FOUR CENTURIES OF FIRE OVER WATER</p>
-            <h2 class="act-title act-title--ink" id="pyro-title">
-              From the Sumida to the Tiber<br /><em>and the Thames</em>
-            </h2>
-            <p class="act-intro act-intro--ink">
-              Across London, Edo, Rome, and The Hague, pyrotechnicians discovered the same optical
-              secret: suspend fire above dark water and the night sky doubles.
-            </p>
-            <img
-              src="./assets/ornaments/fleuron-1909.svg"
-              alt=""
-              class="ornament-divider ornament-svg--ink"
-              aria-hidden="true"
-            />
-          </div>
-
-          <div class="pyro-archive-grid" id="pyro-archive-grid"></div>
-        </div>
-      </section>
-
-      <!-- ACT III-B — INTERACTIVE WISH-DRIVEN CANVAS 2D FIREWORKS THEATER -->
+      <!-- ACT III-A — ASYMMETRIC MUSEUM FOLIO SPREAD: FIRE OVER WATER -->
       <section
-        class="act act--obsidian act--theater"
-        id="act-theater"
-        aria-labelledby="theater-title"
+        class="act act--parchment act--folio"
+        id="act-pyrotechnics"
+        aria-labelledby="pyro-title"
       >
+        <span class="folio-watermark folio-watermark--ink" aria-hidden="true">III</span>
         <div class="container">
-          <div class="theater-header">
+          <div class="folio-intro-grid">
             <div>
-              <p class="eyebrow">INTERACTIVE OBSERVATORY SKY · 60–120 FPS CANVAS</p>
-              <h2 class="act-title" id="theater-title">Wish-Driven <em>Pyrotechnic Theater</em></h2>
+              <p class="eyebrow eyebrow--ink">ACT III · FOUR CENTURIES OF FIRE OVER WATER</p>
+              <h2 class="act-title act-title--ink" id="pyro-title">
+                From the Sumida to<br /><em>the Tiber &amp; Thames</em>
+              </h2>
             </div>
-            <p class="theater-hint">
-              Click or tap anywhere in the sky to launch a shell, or bind a 2027 intention to an
-              ascending star trail.
-            </p>
+            <div class="folio-pullquote">
+              <p>
+                &ldquo;Suspend a single shell above dark river water, and the night sky doubles its
+                vault.&rdquo;
+              </p>
+              <span class="folio-pullquote-note">
+                Six verified Public Domain &amp; CC0 masterworks from London, Edo, Rome, and The
+                Hague (1749–1875).
+              </span>
+              <img
+                src="./assets/ornaments/fleuron-1909.svg"
+                alt=""
+                class="ornament-inline ornament-svg--ink"
+                aria-hidden="true"
+              />
+            </div>
           </div>
 
-          <div class="theater-canvas-frame">
-            <canvas
-              id="fireworks-canvas"
-              class="fireworks-canvas"
-              aria-label="Interactive 2027 fireworks night sky over water"
-            ></canvas>
-            <div class="theater-overlay-badge">
-              <span>SIRIUS MERIDIAN · 180° S</span>
-              <span id="theater-burst-count">SHELLS LAUNCHED · 0</span>
-            </div>
+          <!-- Asymmetric Staggered Museum Gallery (Zero Uniform Card Boxes) -->
+          <div class="pyro-editorial-spread" id="pyro-archive-grid"></div>
+        </div>
+      </section>
+
+      <!-- ACT III-B — 100VW FULL-BLEED EDGE-TO-EDGE PYROTECHNICS HORIZON -->
+      <section class="act act--theater-fullbleed" id="act-theater" aria-labelledby="theater-title">
+        <div class="theater-viewport">
+          <canvas
+            id="fireworks-canvas"
+            class="fireworks-canvas"
+            aria-label="Full-bleed interactive 2027 fireworks sky over reflective dark water"
+          ></canvas>
+
+          <div class="theater-sky-caption">
+            <p class="eyebrow">INTERACTIVE NOCTURNAL SKY · CLICK ANYWHERE TO LAUNCH</p>
+            <h2 class="theater-title" id="theater-title">
+              Wish-Driven <em>Pyrotechnic Horizon</em>
+            </h2>
           </div>
 
-          <div class="theater-console">
-            <div class="console-row">
-              <div class="console-group">
-                <span class="mono-label">SHELL ARCHITECTURE</span>
-                <div class="chip-group" id="shell-type-group" role="radiogroup">
+          <div class="theater-sky-telemetry">
+            <span>SIRIUS MERIDIAN · 180° S</span>
+            <span id="theater-burst-count">SHELLS · 0</span>
+          </div>
+
+          <!-- Floating Translucent Launch Dock Over Water Edge -->
+          <div class="theater-dock">
+            <div class="theater-dock-top">
+              <div class="dock-selectors">
+                <div
+                  class="chip-group"
+                  id="shell-type-group"
+                  role="radiogroup"
+                  aria-label="Shell architecture"
+                >
                   <button type="button" class="chip is-active" data-shell="chrysanthemum">
                     Chrysanthemum
                   </button>
@@ -338,19 +388,19 @@
                   <button type="button" class="chip" data-shell="willow">Weeping Willow</button>
                   <button type="button" class="chip" data-shell="crossette">Crossette</button>
                 </div>
-              </div>
 
-              <div class="console-group">
-                <span class="mono-label">MINERAL PIGMENT</span>
-                <div class="chip-group" id="shell-palette-group" role="radiogroup">
-                  <button type="button" class="chip is-active" data-palette="gold">
-                    Champagne Gold
-                  </button>
-                  <button type="button" class="chip" data-palette="vermilion">
-                    Meridian Vermilion
-                  </button>
-                  <button type="button" class="chip" data-palette="azure">Celestial Azure</button>
-                  <button type="button" class="chip" data-palette="silver">Silver Comet</button>
+                <span class="dock-divider" aria-hidden="true"></span>
+
+                <div
+                  class="chip-group"
+                  id="shell-palette-group"
+                  role="radiogroup"
+                  aria-label="Mineral pigment"
+                >
+                  <button type="button" class="chip is-active" data-palette="gold">Gold</button>
+                  <button type="button" class="chip" data-palette="vermilion">Vermilion</button>
+                  <button type="button" class="chip" data-palette="azure">Azure</button>
+                  <button type="button" class="chip" data-palette="silver">Silver</button>
                 </div>
               </div>
             </div>
@@ -363,21 +413,26 @@
                 id="wish-input"
                 type="text"
                 maxlength="68"
-                placeholder="Inscribe a brief wish for 2027 (e.g., Courage across new horizons)"
+                placeholder="Inscribe a brief 2027 wish to ascend with the next shell..."
                 autocomplete="off"
               />
-              <button type="submit" class="btn-brass">Launch Wish</button>
-              <button type="button" class="btn-ghost" id="finale-salvo-btn">
-                Midnight Finale Salvo
+              <button type="submit" class="btn-brass btn-sm">Launch Wish</button>
+              <button type="button" class="btn-line btn-sm" id="finale-salvo-btn">
+                Finale Salvo
               </button>
-              <button type="button" class="btn-ghost" id="clear-sky-btn">Clear Sky</button>
+              <button type="button" class="btn-line btn-sm" id="clear-sky-btn">Clear</button>
             </form>
           </div>
         </div>
       </section>
 
-      <!-- ACT IV — CELESTIAL ATLAS & HOROLOGICAL CABINET -->
-      <section class="act act--parchment" id="act-observatory" aria-labelledby="atlas-title">
+      <!-- ACT IV — DARK-VELVET MUSEUM VITRINE + 2.4X BRASS MAGNIFYING LOUPE -->
+      <section
+        class="act act--parchment act--atlas"
+        id="act-observatory"
+        aria-labelledby="atlas-title"
+      >
+        <span class="folio-watermark folio-watermark--ink" aria-hidden="true">IV</span>
         <div class="container">
           <div class="act-header act-header--split">
             <div>
@@ -386,9 +441,8 @@
                 Star Atlases &amp; <em>Brass Horology</em>
               </h2>
               <p class="act-intro act-intro--ink">
-                From thirteenth-century Yemen and seventeenth-century Mashhad to Amsterdam, Paris,
-                Prague, Augsburg, London, and Berlin, humanity built instruments of paper and brass
-                to read the exact turning of a year.
+                Hover over any high-resolution plate to inspect seventeenth-century copperplate star
+                lines and chased brass astrolabes through the 2.4× observatory loupe.
               </p>
             </div>
             <div class="cabinet-filters" id="cabinet-filters">
@@ -404,54 +458,56 @@
             </div>
           </div>
 
-          <div class="cabinet-stage">
-            <div class="cabinet-viewer">
-              <figure class="museum-matte" id="cabinet-matte">
-                <img
-                  id="cabinet-main-img"
-                  src="./assets/plates/cellarius-copernicanum.jpg"
-                  alt="Harmonia Macrocosmica: Planisphaerium Copernicanum"
-                />
-              </figure>
-              <div class="cabinet-plate-meta">
-                <div class="cabinet-plate-nav">
-                  <button type="button" class="btn-ink btn-sm" id="cabinet-prev">
-                    Previous Plate
-                  </button>
-                  <span class="mono-label mono-label--ink" id="cabinet-counter">PLATE 01 / 09</span>
-                  <button type="button" class="btn-ink btn-sm" id="cabinet-next">Next Plate</button>
-                </div>
-                <p class="mono-tag mono-tag--ink" id="cabinet-origin">AMSTERDAM · 1660</p>
-                <h3 class="cabinet-title" id="cabinet-title">
-                  Harmonia Macrocosmica: Planisphaerium Copernicanum
-                </h3>
-                <p class="cabinet-creator" id="cabinet-creator">Andreas Cellarius</p>
-                <p class="cabinet-note" id="cabinet-note"></p>
-                <p class="cabinet-provenance" id="cabinet-provenance"></p>
-              </div>
-            </div>
+          <div class="vitrine-layout">
+            <!-- Dark Velvet Museum Spotlight Vitrine with Live 2.4x Brass Loupe -->
+            <figure class="museum-vitrine" id="cabinet-matte">
+              <img
+                id="cabinet-main-img"
+                src="./assets/plates/cellarius-copernicanum.jpg"
+                alt="Harmonia Macrocosmica: Planisphaerium Copernicanum"
+              />
+              <div class="brass-loupe" id="plate-loupe" aria-hidden="true"></div>
+              <span class="vitrine-loupe-hint">HOVER PLATE · 2.4× BRASS LOUPE</span>
+            </figure>
 
-            <div
-              class="cabinet-strip"
-              id="cabinet-strip"
-              role="listbox"
-              aria-label="Archival plates"
-            ></div>
+            <div class="vitrine-dossier">
+              <div class="vitrine-nav">
+                <span class="mono-label mono-label--ink" id="cabinet-counter">PLATE 01 / 09</span>
+                <div class="vitrine-nav-btns">
+                  <button type="button" class="btn-ink btn-sm" id="cabinet-prev">Prev</button>
+                  <button type="button" class="btn-ink btn-sm" id="cabinet-next">Next</button>
+                </div>
+              </div>
+              <p class="mono-tag mono-tag--ink" id="cabinet-origin">AMSTERDAM · 1660</p>
+              <h3 class="cabinet-title" id="cabinet-title">
+                Harmonia Macrocosmica: Planisphaerium Copernicanum
+              </h3>
+              <p class="cabinet-creator" id="cabinet-creator">Andreas Cellarius</p>
+              <p class="cabinet-note" id="cabinet-note"></p>
+              <p class="cabinet-provenance" id="cabinet-provenance"></p>
+            </div>
           </div>
 
-          <!-- Custom Engraved Winter Sky Constellation Chart -->
-          <div class="constellation-panel">
+          <div
+            class="cabinet-strip"
+            id="cabinet-strip"
+            role="listbox"
+            aria-label="Archival plates"
+          ></div>
+
+          <!-- Full-Width Copperplate Winter Sky Plate -->
+          <div class="constellation-plate">
             <div class="constellation-copy">
-              <p class="eyebrow eyebrow--ink">JANUARY 1, 2027 · 00:00 LOCAL MERIDIAN</p>
+              <p class="eyebrow">JANUARY 1, 2027 · 00:00 LOCAL SOLAR MERIDIAN</p>
               <h3 class="constellation-heading">The Winter Hexagon &amp; Sirius Transit</h3>
               <p>
-                Step outdoors at midnight on January 1 anywhere across the globe and look toward the
-                meridian: <strong>Sirius</strong> burns at magnitude &minus;1.46 directly below
-                <strong>Orion’s Belt</strong>, flanked by Procyon, Aldebaran, Capella, and the twins
-                Castor and Pollux.
+                Step outdoors at midnight on January 1 anywhere on Earth and look toward the
+                meridian: <strong>Sirius</strong> burns at magnitude &minus;1.46 directly beneath
+                <strong>Orion’s Belt</strong>, ringed by Procyon, Aldebaran, Capella, Castor, and
+                Pollux.
               </p>
               <p class="constellation-coords">
-                ALPHA CANIS MAJORIS · DIST 8.6 LIGHT-YEARS · TRANSIT 00:00 LOCAL SOLAR TIME
+                ALPHA CANIS MAJORIS · 8.6 LIGHT-YEARS · TRANSIT 00:00 LOCAL
               </p>
             </div>
             <div id="constellations-mount" class="constellations-mount"></div>
@@ -459,111 +515,110 @@
         </div>
       </section>
 
-      <!-- ACT V — TWELVE STROKES OF MIDNIGHT: BRONZE BELL & CHIME INSTRUMENT -->
-      <section class="act act--lacquer" id="act-carillon" aria-labelledby="carillon-title">
-        <div class="container">
-          <div class="act-header act-header--split">
-            <div>
-              <p class="eyebrow">ACT V · PROCEDURAL ACOUSTIC OBSERVATORY</p>
-              <h2 class="act-title" id="carillon-title">Twelve Strokes <em>of Midnight</em></h2>
-              <p class="act-intro">
-                Synthesized strictly in real time with ten inharmonic cast-bronze bell partials and
-                a harmonic D-major pentatonic carillon. Strike the great bell, compose a twelve-beat
-                cadence, or improvise directly on your keyboard.
-              </p>
-            </div>
-            <div class="bell-counter-badge">
+      <!-- ACT V — NOCTURNAL BELFRY ARCH & LIVE CYMATIC ACOUSTIC STAGE -->
+      <section class="act act--belfry" id="act-carillon" aria-labelledby="carillon-title">
+        <canvas id="cymatics-canvas" class="cymatics-canvas" aria-hidden="true"></canvas>
+        <span class="folio-watermark" aria-hidden="true">V</span>
+
+        <div class="container belfry-inner">
+          <div class="belfry-header">
+            <p class="eyebrow">ACT V · PROCEDURAL ACOUSTIC OBSERVATORY</p>
+            <h2 class="act-title" id="carillon-title">Twelve Strokes <em>of Midnight</em></h2>
+            <p class="belfry-lead">
+              Ten inharmonic cast-bronze modal partials synthesized live through open-air stereo
+              reverb. Strike the great bell inside the belfry arch, compose a twelve-beat cadence,
+              or play keys <strong>A – K</strong> to send golden acoustic ripples across the night.
+            </p>
+          </div>
+
+          <!-- Centered Architectural Belfry Arch Framing the Sculpted Cast-Bronze Bell -->
+          <div class="belfry-arch">
+            <div class="belfry-toll-tag">
               <span class="mono-label">MIDNIGHT TOLLS</span>
               <strong id="bell-toll-count">00 / 12</strong>
             </div>
+
+            <button
+              type="button"
+              class="bell-stage-btn"
+              id="bell-strike-btn"
+              aria-label="Strike the cast-bronze midnight observatory bell"
+            >
+              <span id="bronze-bell-mount" class="bronze-bell-mount"></span>
+            </button>
+
+            <button type="button" class="btn-brass" id="bell-strike-cta">
+              Strike Great Bell (Space)
+            </button>
           </div>
 
-          <div class="carillon-grid">
-            <div class="bell-column">
-              <button
-                type="button"
-                class="bell-stage-btn"
-                id="bell-strike-btn"
-                aria-label="Strike the cast-bronze midnight observatory bell"
-              >
-                <span id="bronze-bell-mount" class="bronze-bell-mount"></span>
-              </button>
-              <div class="bell-actions">
-                <button type="button" class="btn-brass" id="bell-strike-cta">
-                  Strike Great Bell (Space)
+          <!-- Sleek Translucent Braun/Horology 12-Stroke Instrument Console -->
+          <div class="carillon-console">
+            <div class="sequencer-toolbar">
+              <div class="sequencer-transport">
+                <button
+                  type="button"
+                  class="btn-brass btn-sm"
+                  id="seq-play-btn"
+                  aria-pressed="false"
+                >
+                  Play 12 Strokes
                 </button>
-                <p class="bell-acoustic-note">
-                  10-partial modal synthesis (0.50x hum to 4.07x upper shimmer) through stereo
-                  open-air reverb.
-                </p>
+                <button type="button" class="btn-line btn-sm" id="seq-clear-btn">Clear</button>
+              </div>
+              <div class="chip-group" id="seq-preset-group">
+                <button type="button" class="chip is-active" data-preset="westminster">
+                  Westminster
+                </button>
+                <button type="button" class="chip" data-preset="kyoto">Kyoto Bell</button>
+                <button type="button" class="chip" data-preset="observatory">
+                  Observatory Pulse
+                </button>
               </div>
             </div>
 
-            <div class="sequencer-column">
-              <div class="sequencer-toolbar">
-                <div class="sequencer-transport">
-                  <button
-                    type="button"
-                    class="btn-brass btn-sm"
-                    id="seq-play-btn"
-                    aria-pressed="false"
-                  >
-                    Play 12 Strokes
-                  </button>
-                  <button type="button" class="btn-ghost btn-sm" id="seq-clear-btn">Clear</button>
-                </div>
-                <div class="chip-group" id="seq-preset-group">
-                  <button type="button" class="chip is-active" data-preset="westminster">
-                    Westminster
-                  </button>
-                  <button type="button" class="chip" data-preset="kyoto">Kyoto Bell</button>
-                  <button type="button" class="chip" data-preset="observatory">
-                    Observatory Pulse
-                  </button>
-                </div>
-              </div>
+            <div
+              class="sequencer-grid"
+              id="sequencer-grid"
+              role="grid"
+              aria-label="12-stroke midnight chime sequencer"
+            ></div>
 
-              <div
-                class="sequencer-grid"
-                id="sequencer-grid"
-                role="grid"
-                aria-label="12-stroke midnight chime sequencer"
-              ></div>
-
-              <div class="keyboard-chime-panel">
-                <div class="keyboard-chime-header">
-                  <span class="mono-label">HARMONIC CHIME KEYBOARD (PRESS KEYS A – K)</span>
-                  <span class="mono-label" id="active-note-readout">D MAJOR PENTATONIC</span>
-                </div>
-                <div class="chime-keys" id="chime-keys"></div>
+            <div class="keyboard-chime-panel">
+              <div class="keyboard-chime-header">
+                <span class="mono-label">HARMONIC CHIME KEYBOARD · PRESS A – K</span>
+                <span class="mono-label" id="active-note-readout">D MAJOR PENTATONIC</span>
               </div>
+              <div class="chime-keys" id="chime-keys"></div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ACT VI — WAX-SEALED 2027 TIME-CAPSULE & DISPATCH STUDIO -->
-      <section class="act act--parchment" id="act-dispatch" aria-labelledby="dispatch-title">
+      <!-- ACT VI — LAMPLIT OBSIDIAN LETTERPRESS ATELIER & COTTON BROADSHEET -->
+      <section class="act act--atelier" id="act-dispatch" aria-labelledby="dispatch-title">
+        <span class="folio-watermark" aria-hidden="true">VI</span>
         <div class="container">
-          <div class="act-header act-header--centered">
-            <p class="eyebrow eyebrow--ink">ACT VI · ZERO-BACKEND KEEPSAKE PRESS</p>
-            <h2 class="act-title act-title--ink" id="dispatch-title">
-              The 2027 <em>Meridian Dispatch</em>
-            </h2>
-            <p class="act-intro act-intro--ink">
-              Inscribe a New Year letter or time-capsule pledge, impress a vermilion wax seal, share
-              it via a self-contained URL hash, or export a crisp print-ready 2x PNG broadsheet.
+          <div class="act-header act-header--split">
+            <div>
+              <p class="eyebrow">ACT VI · MIDNIGHT LETTERPRESS ATELIER</p>
+              <h2 class="act-title" id="dispatch-title">The 2027 <em>Meridian Dispatch</em></h2>
+            </div>
+            <p class="act-intro">
+              Compose a keepsake letter or 2027 time-capsule pledge on cotton-rag broadsheet,
+              impress a hand-poured vermilion wax seal, share via URL hash, or download a 2× PNG.
             </p>
           </div>
 
           <div class="shared-banner" id="shared-card-banner" hidden>
             <span>Opened from a sealed 2027 Meridian Dispatch link.</span>
-            <button type="button" class="btn-ink btn-sm" id="compose-own-btn">
+            <button type="button" class="btn-line btn-sm" id="compose-own-btn">
               Compose Your Own Dispatch
             </button>
           </div>
 
-          <div class="dispatch-studio">
+          <div class="atelier-desk">
+            <!-- Sunlit Cotton-Rag Broadsheet Resting on Dark Obsidian Desk -->
             <div class="dispatch-preview-wrap">
               <article
                 class="dispatch-sheet"
@@ -605,9 +660,10 @@
               </article>
             </div>
 
-            <form class="dispatch-form" id="dispatch-form">
+            <!-- Dark Obsidian Atelier Engraving Console -->
+            <form class="atelier-form" id="dispatch-form">
               <div class="form-grid">
-                <label class="field">
+                <label class="atelier-field">
                   <span>Recipient</span>
                   <input
                     type="text"
@@ -618,7 +674,7 @@
                   />
                 </label>
 
-                <label class="field">
+                <label class="atelier-field">
                   <span>Sender</span>
                   <input
                     type="text"
@@ -630,7 +686,7 @@
                 </label>
               </div>
 
-              <label class="field">
+              <label class="atelier-field">
                 <span>City &amp; Meridian</span>
                 <input
                   type="text"
@@ -641,39 +697,33 @@
                 />
               </label>
 
-              <label class="field">
+              <label class="atelier-field">
                 <span>2027 Letter or Time-Capsule Pledge</span>
                 <textarea id="input-message" rows="4" maxlength="320">
 May the turning of 2027 find your skies clear, your work unhurried, and your compass steady across every meridian.</textarea>
               </label>
 
               <div class="selector-group">
-                <span class="mono-label mono-label--ink">ENGRAVED VIGNETTE</span>
+                <span class="mono-label">ENGRAVED COPPERPLATE VIGNETTE</span>
                 <div class="chip-group" id="emblem-select-group">
-                  <button type="button" class="chip chip--ink is-active" data-emblem="sirius">
+                  <button type="button" class="chip is-active" data-emblem="sirius">
                     Sirius Meridian
                   </button>
-                  <button type="button" class="chip chip--ink" data-emblem="armillary">
+                  <button type="button" class="chip" data-emblem="armillary">
                     Armillary Sphere
                   </button>
-                  <button type="button" class="chip chip--ink" data-emblem="compass">
+                  <button type="button" class="chip" data-emblem="compass">
                     Cartographic Compass
                   </button>
                 </div>
               </div>
 
               <div class="selector-group">
-                <span class="mono-label mono-label--ink">VERMILION WAX SEAL</span>
+                <span class="mono-label">VERMILION WAX SEAL</span>
                 <div class="chip-group" id="seal-select-group">
-                  <button type="button" class="chip chip--ink is-active" data-seal="mmxxvii">
-                    MMXXVII
-                  </button>
-                  <button type="button" class="chip chip--ink" data-seal="zero-hour">
-                    00:00 · 2027
-                  </button>
-                  <button type="button" class="chip chip--ink" data-seal="terra38">
-                    TERRA · 38
-                  </button>
+                  <button type="button" class="chip is-active" data-seal="mmxxvii">MMXXVII</button>
+                  <button type="button" class="chip" data-seal="zero-hour">00:00 · 2027</button>
+                  <button type="button" class="chip" data-seal="terra38">TERRA · 38</button>
                 </div>
               </div>
 
@@ -681,8 +731,8 @@ May the turning of 2027 find your skies clear, your work unhurried, and your com
                 <button type="submit" class="btn-vermilion" id="seal-copy-btn">
                   Impress Seal &amp; Copy Link
                 </button>
-                <button type="button" class="btn-ink" id="export-png-btn">
-                  Download 2x PNG Broadsheet
+                <button type="button" class="btn-line" id="export-png-btn">
+                  Download 2× PNG Broadsheet
                 </button>
               </div>
               <p
@@ -696,8 +746,8 @@ May the turning of 2027 find your skies clear, your work unhurried, and your com
         </div>
       </section>
 
-      <!-- ACT VII — OBSERVATORY COLOPHON & GLOBAL PROVENANCE LEDGER -->
-      <footer class="act act--obsidian act--colophon" id="act-colophon">
+      <!-- ACT VII — LUMINOUS GALACTIC COLOPHON & PROVENANCE LEDGER -->
+      <footer class="act act--colophon" id="act-colophon">
         <div class="colophon-galaxy" aria-hidden="true">
           <img
             src="./assets/plates/milky-way-2mass.jpg"
@@ -719,9 +769,9 @@ May the turning of 2027 find your skies clear, your work unhurried, and your com
           <h2 class="colophon-title">Here Ends the Turning of 2026</h2>
           <p class="colophon-copy">
             Typeset in <em>Cormorant Garamond</em>, <em>Newsreader</em>, and <em>IBM Plex Mono</em>.
-            Built without emojis, stock icon packs, or generated artwork — uniting sixteen worldwide
-            Public Domain &amp; CC0 museum plates, six historical vector ornaments, custom SVG
-            instrumentation, and procedural Web Audio.
+            Crafted without emojis, stock icon libraries, or generated imagery — uniting sixteen
+            Public Domain &amp; CC0 museum works, Natural Earth 110m cartography, six historical SVG
+            ornaments, custom vector instrumentation, and procedural Web Audio.
           </p>
 
           <div class="colophon-coords">
@@ -750,7 +800,7 @@ May the turning of 2027 find your skies clear, your work unhurried, and your com
           </details>
 
           <div class="colophon-bottom">
-            <a class="btn-ghost" href="#act-overture" id="return-top-btn">Return to Midnight</a>
+            <a class="btn-line" href="#act-overture" id="return-top-btn">Return to Midnight</a>
           </div>
         </div>
       </footer>
@@ -758,8 +808,8 @@ May the turning of 2027 find your skies clear, your work unhurried, and your com
 
     <noscript>
       <div class="noscript-notice">
-        THE MERIDIAN OF 2027 requires JavaScript to run its mechanical chronometer, 38-meridian
-        midnight wave map, Canvas 2D pyrotechnics, and synthesized bronze carillon.
+        THE MERIDIAN OF 2027 requires JavaScript to run its mechanical chronometer, 3D observatory
+        globe, full-bleed pyrotechnics theater, and cast-bronze carillon.
       </div>
     </noscript>
 
