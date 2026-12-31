@@ -212,7 +212,7 @@
   font-size: clamp(2.8rem, 5.4vw, 4.7rem);
   font-weight: 500;
   line-height: 0.92;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
   color: var(--flare);
 }
 
@@ -622,7 +622,7 @@
 
 .theater-sky-caption {
   position: absolute;
-  top: clamp(24px, 4vw, 44px);
+  top: calc(var(--masthead-h) + 22px);
   left: clamp(20px, 4vw, 52px);
   z-index: 3;
   pointer-events: none;
@@ -645,7 +645,7 @@
 
 .theater-sky-telemetry {
   position: absolute;
-  top: clamp(24px, 4vw, 44px);
+  top: calc(var(--masthead-h) + 22px);
   right: clamp(20px, 4vw, 52px);
   z-index: 3;
   pointer-events: none;
