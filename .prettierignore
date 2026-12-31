@@ -2,4 +2,5 @@ dist/
 node_modules/
 .agent/
 public/assets/
+src/data/world-land.ts
 package-lock.json

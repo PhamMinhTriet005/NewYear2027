@@ -47,8 +47,9 @@ Every photograph, engraving, painting, astronomical atlas plate, and historical 
 
 ---
 
-## Typography & Original Code Assets
+## Typography, Cartography & Original Code Assets
 
+- **Cartography:** Natural Earth 110m simplified world land boundaries via [world-atlas](https://github.com/topojson/world-atlas) (Public Domain — Natural Earth Data), transformed reproducibly by `scripts/fetch-world-land.mjs`.
 - **Typography:** _Cormorant Garamond_, _Newsreader_, and _IBM Plex Mono_ served under the SIL Open Font License (OFL).
 - **Custom Inline SVG Scenes:** Mechanical regulator escapement dial, 38-meridian world projection map, cast-bronze observatory bell, Sirius & Orion constellation plates, and wax-seal dispatch medallions authored originally for this repository under the MIT License.
 - **Audio & Pyrotechnics:** Synthesized 100% procedurally at runtime via the Web Audio API and HTML5 Canvas 2D (zero third-party audio or video files).
