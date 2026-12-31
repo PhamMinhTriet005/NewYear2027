@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="is-preloading">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -15,8 +15,78 @@
       href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=IBM+Plex+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
       rel="stylesheet"
     />
+    <noscript>
+      <style>
+        .observatory-preloader {
+          display: none !important;
+        }
+        html.is-preloading,
+        html.is-preloading body {
+          overflow: auto !important;
+          height: auto !important;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
+    <!-- Bespoke Observatory Asset Preloader Curtain (Rendered Immediately on First Paint) -->
+    <div
+      class="observatory-preloader"
+      id="observatory-preloader"
+      role="status"
+      aria-live="polite"
+      aria-label="Loading The Meridian of 2027 archival assets"
+    >
+      <div class="preloader-inner">
+        <svg class="preloader-astrolabe" viewBox="0 0 132 132" aria-hidden="true">
+          <circle
+            cx="66"
+            cy="66"
+            r="60"
+            fill="none"
+            stroke="rgba(206,170,98,0.18)"
+            stroke-width="0.9"
+            stroke-dasharray="2 5"
+          />
+          <circle
+            cx="66"
+            cy="66"
+            r="54"
+            fill="none"
+            stroke="rgba(206,170,98,0.22)"
+            stroke-width="1.2"
+          />
+          <circle
+            id="preloader-ring-arc"
+            cx="66"
+            cy="66"
+            r="54"
+            fill="none"
+            stroke="#e8ca83"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-dasharray="339.29"
+            stroke-dashoffset="339.29"
+            transform="rotate(-90 66 66)"
+          />
+          <line x1="66" y1="6" x2="66" y2="20" stroke="#c9a45c" stroke-width="1" />
+          <line x1="66" y1="112" x2="66" y2="126" stroke="#c9a45c" stroke-width="1" />
+          <line x1="6" y1="66" x2="20" y2="66" stroke="#c9a45c" stroke-width="1" />
+          <line x1="112" y1="66" x2="126" y2="66" stroke="#c9a45c" stroke-width="1" />
+          <circle cx="66" cy="66" r="3" fill="#db4e3b" />
+        </svg>
+
+        <p class="preloader-kicker">OBSERVATORY ALMANAC · MMXXVII</p>
+        <p class="preloader-title">The Meridian <em>of 2027</em></p>
+        <p class="preloader-pct" id="preloader-pct">00%</p>
+
+        <div class="preloader-bar" aria-hidden="true">
+          <div class="preloader-bar-fill" id="preloader-bar-fill"></div>
+        </div>
+        <p class="preloader-status" id="preloader-status">Calibrating Observatory Instruments</p>
+      </div>
+    </div>
+
     <a class="skip-link" href="#act-overture">Skip to observatory</a>
 
     <!-- Tactile Archival Film/Paper Grain Layer -->

@@ -21,6 +21,104 @@ body {
   background-color: var(--ink-obsidian);
 }
 
+html.is-preloading,
+html.is-preloading body {
+  overflow: hidden;
+  height: 100%;
+}
+
+/* Bespoke Engraved Observatory Preloader Curtain */
+.observatory-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 42%, #111c33 0%, #050811 70%);
+  color: var(--text-light);
+  transition:
+    opacity 0.56s var(--ease-editorial),
+    visibility 0.56s var(--ease-editorial);
+}
+
+.observatory-preloader.is-dismissed {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.preloader-inner {
+  width: min(360px, calc(100% - 40px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.preloader-astrolabe {
+  width: 112px;
+  height: 112px;
+  margin-bottom: 20px;
+}
+
+#preloader-ring-arc {
+  transition: stroke-dashoffset 0.16s ease-out;
+}
+
+.preloader-kicker {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.2em;
+  color: var(--brass);
+}
+
+.preloader-title {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--flare);
+}
+
+.preloader-title em {
+  font-style: italic;
+  color: var(--brass-bright);
+}
+
+.preloader-pct {
+  margin: 0 0 14px;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.16em;
+  color: var(--brass-bright);
+}
+
+.preloader-bar {
+  width: 100%;
+  height: 1px;
+  background: rgba(206, 170, 98, 0.2);
+  margin-bottom: 12px;
+}
+
+.preloader-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--brass), var(--flare));
+  transition: width 0.16s ease-out;
+}
+
+.preloader-status {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-light-muted);
+}
+
 [hidden] {
   display: none !important;
 }
