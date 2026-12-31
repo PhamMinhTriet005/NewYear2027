@@ -14,55 +14,55 @@ const WIKIMEDIA_PLATES = [
   {
     file: 'whistler-falling-rocket.jpg',
     title: 'File:Whistler-Nocturne_in_black_and_gold.jpg',
-    width: 1400,
+    width: 1100,
   },
   {
     file: 'hiroshige-ryogoku-hanabi.jpg',
     title:
       'File:Fireworks_at_Ryogoku_(Ryogoku_Hanabi),_No._98_from_One_Hundred_Famous_Views_of_Edo.jpg',
-    width: 1400,
+    width: 1100,
   },
   {
     file: 'royal-fireworks-thames.jpg',
     title: 'File:RoyalFireworks.jpg',
-    width: 1400,
+    width: 1100,
   },
   {
     file: 'cellarius-copernicanum.jpg',
     title: 'File:Cellarius_Harmonia_Macrocosmica_-_Planisphaerium_Copernicanum.jpg',
-    width: 1500,
+    width: 1280,
   },
   {
     file: 'cellarius-northern-sky.jpg',
     title:
       'File:Cellarius_Harmonia_Macrocosmica_-_Haemisphaerium_Stellatum_Boreale_cum_Subjecto_Haemisphaerio_Terrestri.jpg',
-    width: 1500,
+    width: 1280,
   },
   {
     file: 'jamieson-northern-sky.jpg',
     title: 'File:Alexander_Jamieson_Celestial_Atlas-Plate_1.jpg',
-    width: 1500,
+    width: 1280,
   },
   {
     file: 'bode-uranographia-gemini.jpg',
     title: 'File:Gemini_(Uranographia_Bode).jpg',
-    width: 1500,
+    width: 1280,
   },
   {
     file: 'diderot-horlogerie.png',
     title: 'File:Encyclopedie_volume_3-370.png',
-    width: 1200,
+    width: 1100,
   },
   {
     file: 'prague-orloj-1880.jpg',
     title:
       'File:Karel_Ferdinand_Bellmann_-_Prague_Astronomical_Clock_(Orloj)_on_the_Old_Town_Hall,_ca._1880_archival_photograph_(Polona_F.16238-II).jpg',
-    width: 1400,
+    width: 1100,
   },
   {
     file: 'milky-way-2mass.jpg',
     title: 'File:Milky_Way_infrared.jpg',
-    width: 1600,
+    width: 1280,
   },
 ];
 
